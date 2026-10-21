@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "720679801886",
+    "project_id": "delivery-app-5423e",
+    "storage_bucket": "delivery-app-5423e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:720679801886:android:d0bda96417b41fea5c0a0f",
+        "android_client_info": {
+          "package_name": "com.internship.delivery_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD5FUPWdpGPjbFDn_pDq55CpsbCbbrkpZ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
