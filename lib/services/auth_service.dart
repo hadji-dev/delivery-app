@@ -7,9 +7,12 @@ class Roles {
   static const driver = 'driver';
 }
 
-// Profile info we save in Firestore under users/{uid}.
-// (Firebase Auth only stores email + password, so the name and role
-// live in our own "users" collection.)
+// Who is logged in: name + role.
+//  - Customers sign up in the app; their profile is saved in
+//    Firestore under users/{uid}.
+//  - Drivers are added by hand by the admin (see README.md):
+//    an account in Firebase Authentication + a document in the
+//    "drivers" collection with their email and name.
 class AppUser {
   final String uid;
   final String name;
@@ -30,15 +33,16 @@ class AppUser {
 class AuthService {
   static final _auth = FirebaseAuth.instance;
   static final _users = FirebaseFirestore.instance.collection('users');
+  static final _drivers = FirebaseFirestore.instance.collection('drivers');
 
   // Emits the logged-in Firebase user, or null when logged out.
   static Stream<User?> authChanges() => _auth.authStateChanges();
 
+  // Sign-up in the app is for customers only.
   static Future<void> signUp({
     required String name,
     required String email,
     required String password,
-    required String role,
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
         email: email, password: password);
@@ -46,7 +50,7 @@ class AuthService {
     await _users.doc(cred.user!.uid).set({
       'name': name,
       'email': email,
-      'role': role,
+      'role': Roles.customer,
     });
   }
 
@@ -56,18 +60,40 @@ class AuthService {
 
   static Future<void> logout() => _auth.signOut();
 
-  // Watch the profile of the given user (emits null while it doesn't exist).
-  // We listen instead of reading once because right after sign-up the
-  // user is logged in a split second *before* the profile is saved.
-  static Stream<AppUser?> profileStream(User user) {
-    return _users.doc(user.uid).snapshots().map((doc) {
+  // Find out who the logged-in user is (emits null while still unknown).
+  //
+  // "async*" makes this a function that produces a Stream:
+  // each "yield" sends one value to whoever listens.
+  static Stream<AppUser?> profileStream(User user) async* {
+    // 1) Is this email in the "drivers" collection? -> driver.
+    // Firebase Auth stores emails in lower case, so compare in lower case.
+    final email = (user.email ?? '').toLowerCase();
+    final driverDocs =
+        await _drivers.where('email', isEqualTo: email).limit(1).get();
+    if (driverDocs.docs.isNotEmpty) {
+      final data = driverDocs.docs.first.data();
+      yield AppUser(
+        uid: user.uid,
+        name: data['name'] ?? email,
+        email: email,
+        role: Roles.driver,
+      );
+      return;
+    }
+
+    // 2) Otherwise it's a customer: watch their profile in "users".
+    // We listen instead of reading once because right after sign-up the
+    // user is logged in a split second *before* the profile is saved.
+    yield* _users.doc(user.uid).snapshots().map((doc) {
       final data = doc.data();
       if (data == null) return null;
       return AppUser(
         uid: user.uid,
         name: data['name'] ?? '',
         email: data['email'] ?? user.email ?? '',
-        role: data['role'] ?? Roles.customer,
+        // Only the "drivers" collection can make someone a driver,
+        // so anyone found here is a customer.
+        role: Roles.customer,
       );
     });
   }

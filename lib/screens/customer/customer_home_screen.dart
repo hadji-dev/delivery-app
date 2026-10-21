@@ -4,7 +4,7 @@ import '../../services/auth_service.dart';
 import '../../services/cart.dart';
 import 'cart_tab.dart';
 import 'orders_tab.dart';
-import 'products_tab.dart';
+import 'restaurants_tab.dart';
 
 // Customer home: a bottom navigation bar with 3 tabs.
 class CustomerHomeScreen extends StatefulWidget {
@@ -18,12 +18,13 @@ class CustomerHomeScreen extends StatefulWidget {
 class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
   int _tab = 0;
 
-  static const _titles = ['Menu', 'My Cart', 'My Orders'];
+  static const _titles = ['Restaurants', 'My Cart', 'My Orders'];
 
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      const ProductsTab(),
+      // "View cart" inside a restaurant jumps to the Cart tab.
+      RestaurantsTab(onOpenCart: () => setState(() => _tab = 1)),
       // After ordering, jump to the "My Orders" tab.
       CartTab(
           customer: widget.customer,
@@ -54,7 +55,7 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
           onDestinationSelected: (i) => setState(() => _tab = i),
           destinations: [
             const NavigationDestination(
-                icon: Icon(Icons.restaurant_menu), label: 'Menu'),
+                icon: Icon(Icons.restaurant), label: 'Restaurants'),
             NavigationDestination(
               icon: Badge(
                 isLabelVisible: !Cart.instance.isEmpty,

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 
-// Create an account and choose a role (customer or driver).
+// Create a customer account.
+// (Drivers can't sign up: the admin adds them by hand, see README.md.)
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -14,7 +15,6 @@ class _SignupScreenState extends State<SignupScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  String _role = Roles.customer;
   bool _loading = false;
   String? _error;
 
@@ -32,7 +32,6 @@ class _SignupScreenState extends State<SignupScreen> {
         name: _name.text.trim(),
         email: _email.text.trim(),
         password: _password.text,
-        role: _role,
       );
       // Signed up = logged in. Close this screen; AuthGate shows the home.
       if (mounted) Navigator.pop(context);
@@ -78,24 +77,6 @@ class _SignupScreenState extends State<SignupScreen> {
               decoration: const InputDecoration(
                   labelText: 'Password (min. 6 characters)',
                   border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 20),
-            const Text('I am a:', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            // Role selection
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                    value: Roles.customer,
-                    label: Text('Customer'),
-                    icon: Icon(Icons.person)),
-                ButtonSegment(
-                    value: Roles.driver,
-                    label: Text('Driver'),
-                    icon: Icon(Icons.delivery_dining)),
-              ],
-              selected: {_role},
-              onSelectionChanged: (s) => setState(() => _role = s.first),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -59,9 +61,9 @@ class AuthGate extends StatelessWidget {
           builder: (context, profileSnap) {
             final profile = profileSnap.data;
             if (profileSnap.hasError) {
-              return _ErrorScreen(profileSnap.error.toString());
+              return _ErrorScreen('Error: ${profileSnap.error}');
             }
-            if (profile == null) return const _Loading();
+            if (profile == null) return const _NoProfile();
             return profile.isDriver
                 ? DriverHomeScreen(driver: profile)
                 : CustomerHomeScreen(customer: profile);
@@ -80,6 +82,45 @@ class _Loading extends StatelessWidget {
       const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
 
+// Shown while the profile is loading. Normally this lasts under a
+// second. If it stays, the account has no profile: e.g. it was created
+// in the Firebase console but not added to the "drivers" collection.
+// So after a few seconds we show an explanation and a logout button.
+class _NoProfile extends StatefulWidget {
+  const _NoProfile();
+
+  @override
+  State<_NoProfile> createState() => _NoProfileState();
+}
+
+class _NoProfileState extends State<_NoProfile> {
+  bool _slow = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(const Duration(seconds: 5), () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_slow) return const _Loading();
+    return const _ErrorScreen(
+        'This account has no profile.\n'
+        'If it is a driver account, add its email to the "drivers" '
+        'collection in Firestore.');
+  }
+}
+
 class _ErrorScreen extends StatelessWidget {
   final String message;
   const _ErrorScreen(this.message);
@@ -93,7 +134,7 @@ class _ErrorScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Error: $message', textAlign: TextAlign.center),
+              Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               FilledButton(
                   onPressed: AuthService.logout, child: const Text('Log out')),

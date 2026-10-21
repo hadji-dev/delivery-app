@@ -34,6 +34,7 @@ class OrderService {
     await _orders.add({
       'customerId': customer.uid,
       'customerName': customer.name,
+      'restaurantName': cart.restaurant?.name ?? '',
       'address': address,
       'items': items,
       'total': cart.total,

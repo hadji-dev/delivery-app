@@ -37,6 +37,12 @@ class OrderTrackingScreen extends StatelessWidget {
                   children: [
                     StatusSteps(o.status),
                     const Divider(height: 24),
+                    if (o.restaurantName.isNotEmpty)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.restaurant),
+                        title: Text(o.restaurantName),
+                      ),
                     if (o.driverName != null)
                       ListTile(
                         contentPadding: EdgeInsets.zero,

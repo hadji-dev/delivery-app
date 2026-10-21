@@ -137,7 +137,9 @@ class _DriverOrderScreenState extends State<DriverOrderScreen> {
                     const SizedBox(height: 8),
                     Text(o.customerName,
                         style: Theme.of(context).textTheme.titleLarge),
-                    Text('📍 ${o.address}'),
+                    if (o.restaurantName.isNotEmpty)
+                      Text('🍽️ Pick up at: ${o.restaurantName}'),
+                    Text('📍 Deliver to: ${o.address}'),
                     Text('🧾 ${o.itemsSummary}'),
                     Text('💰 ${o.total.toStringAsFixed(2)} TND'),
                     const Divider(height: 24),

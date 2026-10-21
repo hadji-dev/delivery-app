@@ -34,17 +34,22 @@ class OrdersTab extends StatelessWidget {
             return Card(
               margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: ListTile(
-                title: Text(o.itemsSummary,
-                    maxLines: 2, overflow: TextOverflow.ellipsis),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Row(
-                    children: [
-                      StatusChip(o.status),
-                      const Spacer(),
-                      Text('${o.total.toStringAsFixed(2)} TND'),
-                    ],
-                  ),
+                title: Text(
+                    o.restaurantName.isEmpty ? 'Order' : o.restaurantName),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(o.itemsSummary,
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        StatusChip(o.status),
+                        const Spacer(),
+                        Text('${o.total.toStringAsFixed(2)} TND'),
+                      ],
+                    ),
+                  ],
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.push(

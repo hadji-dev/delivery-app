@@ -67,16 +67,27 @@ class _CartTabState extends State<CartTab> {
         final cart = Cart.instance;
         if (cart.isEmpty) {
           return const Center(
-            child: Text('Your cart is empty.\nAdd something from the menu!',
+            child: Text(
+                'Your cart is empty.\nPick a restaurant and add some food!',
                 textAlign: TextAlign.center),
           );
         }
         final entries = cart.items.entries.toList();
+        final restaurant = cart.restaurant!;
         return Column(
           children: [
             Expanded(
               child: ListView(
                 children: [
+                  // Which restaurant this cart is from.
+                  ListTile(
+                    leading: Text(restaurant.emoji,
+                        style: const TextStyle(fontSize: 28)),
+                    title: Text(restaurant.name,
+                        style: Theme.of(context).textTheme.titleMedium),
+                    subtitle: Text('Delivery in ${restaurant.deliveryTime}'),
+                  ),
+                  const Divider(height: 1),
                   for (final e in entries)
                     ListTile(
                       leading: Text(e.key.emoji,
@@ -94,7 +105,7 @@ class _CartTabState extends State<CartTab> {
                               style: const TextStyle(fontSize: 16)),
                           IconButton(
                               icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () => cart.add(e.key)),
+                              onPressed: () => cart.add(restaurant, e.key)),
                         ],
                       ),
                     ),

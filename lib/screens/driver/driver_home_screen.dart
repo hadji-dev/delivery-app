@@ -96,7 +96,9 @@ class _AvailableOrders extends StatelessWidget {
                     Text(o.customerName,
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    Text('📍 ${o.address}'),
+                    if (o.restaurantName.isNotEmpty)
+                      Text('🍽️ Pick up at: ${o.restaurantName}'),
+                    Text('📍 Deliver to: ${o.address}'),
                     Text('🧾 ${o.itemsSummary}'),
                     const SizedBox(height: 8),
                     Row(
@@ -147,12 +149,17 @@ class _MyDeliveries extends StatelessWidget {
             return Card(
               margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: ListTile(
-                title: Text('${o.customerName} — ${o.address}'),
-                subtitle: Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: StatusChip(o.status)),
+                title: Text(o.restaurantName.isEmpty
+                    ? o.customerName
+                    : '${o.restaurantName} → ${o.customerName}'),
+                // Address, then the status chip under it
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('📍 ${o.address}'),
+                    const SizedBox(height: 6),
+                    StatusChip(o.status),
+                  ],
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _openOrder(context, driver, o.id),

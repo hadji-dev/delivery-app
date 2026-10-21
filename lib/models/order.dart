@@ -61,6 +61,7 @@ class DeliveryOrder {
   final String id;
   final String customerId;
   final String customerName;
+  final String restaurantName; // where the driver picks the food up
   final String address;
   final List<OrderItem> items;
   final double total;
@@ -81,6 +82,7 @@ class DeliveryOrder {
     required this.id,
     required this.customerId,
     required this.customerName,
+    required this.restaurantName,
     required this.address,
     required this.items,
     required this.total,
@@ -105,6 +107,8 @@ class DeliveryOrder {
       id: doc.id,
       customerId: data['customerId'] ?? '',
       customerName: data['customerName'] ?? '',
+      // older test orders were created before restaurants existed
+      restaurantName: data['restaurantName'] ?? '',
       address: data['address'] ?? '',
       items: rawItems
           .map((e) => OrderItem.fromMap(Map<String, dynamic>.from(e)))
