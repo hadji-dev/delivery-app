@@ -4,14 +4,16 @@ class Product {
   final String id; // must be unique across ALL restaurants
   final String name;
   final double price;
-  final String emoji; // used as a simple "picture" so we need no image files
+  // Photo: a web link (https://...) or a photo from the admin's phone
+  // stored as text (base64). Shown with the AppImage widget.
+  final String image;
   final String category; // e.g. "Pizza", "Burgers", "Drinks"
 
   const Product({
     required this.id,
     required this.name,
     required this.price,
-    required this.emoji,
+    required this.image,
     required this.category,
   });
 
@@ -19,7 +21,7 @@ class Product {
         id: m['id'] ?? '',
         name: m['name'] ?? '',
         price: (m['price'] ?? 0).toDouble(),
-        emoji: m['emoji'] ?? '🍽️',
+        image: m['image'] ?? '',
         category: m['category'] ?? 'Other',
       );
 
@@ -27,7 +29,7 @@ class Product {
         'id': id,
         'name': name,
         'price': price,
-        'emoji': emoji,
+        'image': image,
         'category': category,
       };
 

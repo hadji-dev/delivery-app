@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../services/image_service.dart';
+import 'app_image.dart';
+
 // Small reusable dialogs.
 
 // "Are you sure?" dialog. Returns true if the user confirmed.
@@ -40,24 +43,36 @@ class FormFieldSpec {
       {this.initial = '', this.isNumber = false, this.isPassword = false});
 }
 
-// A dialog with a few text fields and a "Save" button.
-// Returns the typed values (in the same order as [fields]),
-// or null if cancelled. Every field is required.
-Future<List<String>?> formDialog(
+// What the form dialog returns.
+class FormResult {
+  final List<String> values; // typed texts, same order as the fields
+  final String image; // chosen photo (base64), '' if the form has none
+
+  FormResult(this.values, this.image);
+}
+
+// A dialog with a few text fields (and optionally a photo) and a "Save"
+// button. Returns the result, or null if cancelled.
+// Every field is required, and so is the photo when [withImage] is true.
+Future<FormResult?> formDialog(
   BuildContext context, {
   required String title,
   required List<FormFieldSpec> fields,
+  bool withImage = false,
 }) {
-  return showDialog<List<String>>(
+  return showDialog<FormResult>(
     context: context,
-    builder: (_) => _FormDialog(title: title, fields: fields),
+    builder: (_) =>
+        _FormDialog(title: title, fields: fields, withImage: withImage),
   );
 }
 
 class _FormDialog extends StatefulWidget {
   final String title;
   final List<FormFieldSpec> fields;
-  const _FormDialog({required this.title, required this.fields});
+  final bool withImage;
+  const _FormDialog(
+      {required this.title, required this.fields, required this.withImage});
 
   @override
   State<_FormDialog> createState() => _FormDialogState();
@@ -67,12 +82,26 @@ class _FormDialogState extends State<_FormDialog> {
   late final _controllers = [
     for (final f in widget.fields) TextEditingController(text: f.initial)
   ];
+  String _image = '';
   String? _error;
+
+  Future<void> _pickImage() async {
+    try {
+      final picked = await ImageService.pickFromGallery();
+      if (picked != null) setState(() => _image = picked);
+    } catch (e) {
+      setState(() => _error = e.toString());
+    }
+  }
 
   void _save() {
     final values = [for (final c in _controllers) c.text.trim()];
     if (values.any((v) => v.isEmpty)) {
       setState(() => _error = 'Please fill in all the fields.');
+      return;
+    }
+    if (widget.withImage && _image.isEmpty) {
+      setState(() => _error = 'Please choose a photo.');
       return;
     }
     // Number fields must contain a valid number (accept "12,5" too).
@@ -83,7 +112,7 @@ class _FormDialogState extends State<_FormDialog> {
         return;
       }
     }
-    Navigator.pop(context, values);
+    Navigator.pop(context, FormResult(values, _image));
   }
 
   @override
@@ -102,6 +131,16 @@ class _FormDialogState extends State<_FormDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // Photo preview + button
+            if (widget.withImage) ...[
+              AppImage(_image, width: 140, height: 100),
+              TextButton.icon(
+                onPressed: _pickImage,
+                icon: const Icon(Icons.photo_library),
+                label: Text(_image.isEmpty ? 'Choose photo' : 'Change photo'),
+              ),
+              const SizedBox(height: 8),
+            ],
             for (var i = 0; i < widget.fields.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),

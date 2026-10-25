@@ -31,11 +31,18 @@ When this account logs in, the app opens the **Admin** screens.
 
 ## What the admin does in the app
 
-- **Restaurants tab:** `+ Restaurant` to add one, 🗑️ to delete one, tap a
-  restaurant to add/delete its dishes. When the list is empty, a button
-  loads the 10 sample restaurants from
-  [lib/data/restaurants.dart](lib/data/restaurants.dart).
-  Changes appear on every customer's phone immediately.
+- **Restaurants tab:** `+ Restaurant` to add one (with a photo from the
+  phone's gallery), 🗑️ to delete one, tap a restaurant to add/delete its
+  dishes (also with a photo). When the list is empty, a button loads the
+  4 sample restaurants from
+  [lib/data/restaurants.dart](lib/data/restaurants.dart); at the bottom
+  of the list, "Reset to the sample restaurants" replaces everything with
+  them. Changes appear on every customer's phone immediately.
+
+  **Photos:** the samples use photo links from TheMealDB (free food
+  photos). Photos picked by the admin are shrunk (max 500 px) and saved
+  as base64 text inside the Firestore document, because Firebase Storage
+  needs the paid plan. Fine for a demo; a real app would use Storage.
 - **Drivers tab:** `+ Driver` (name, email, password) creates the
   driver's login and gives them the driver interface. Removing a driver
   takes away driver access; their login stays in Firebase Authentication

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/cart.dart';
 import '../../services/order_service.dart';
+import '../../widgets/app_image.dart';
 import 'location_picker_screen.dart';
 
 // Shows:
@@ -164,7 +165,7 @@ class _RestaurantCartCard extends StatelessWidget {
           children: [
             // Header: restaurant + delete-cart button
             ListTile(
-              leading: Text(r.emoji, style: const TextStyle(fontSize: 28)),
+              leading: AppImage(r.image, width: 48, height: 48, radius: 8),
               title: Text(r.name,
                   style: Theme.of(context).textTheme.titleMedium),
               subtitle: Text('Delivery in ${r.deliveryTime}'),

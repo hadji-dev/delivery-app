@@ -31,14 +31,14 @@ class RestaurantService {
 
   static Future<void> addRestaurant({
     required String name,
-    required String emoji,
+    required String image,
     required String tagline,
     required double rating,
     required String deliveryTime,
   }) {
     return _restaurants.add({
       'name': name,
-      'emoji': emoji,
+      'image': image,
       'tagline': tagline,
       'rating': rating,
       'deliveryTime': deliveryTime,
@@ -55,7 +55,7 @@ class RestaurantService {
     Restaurant r, {
     required String name,
     required double price,
-    required String emoji,
+    required String image,
     required String category,
   }) {
     final dish = Product(
@@ -63,7 +63,7 @@ class RestaurantService {
       id: '${r.id}-${DateTime.now().millisecondsSinceEpoch}',
       name: name,
       price: price,
-      emoji: emoji,
+      image: image,
       category: category,
     );
     return _restaurants.doc(r.id).update({
@@ -79,10 +79,26 @@ class RestaurantService {
     return _restaurants.doc(r.id).update({'menu': newMenu});
   }
 
-  // Copy the 10 sample restaurants (lib/data/restaurants.dart) into
+  // Copy the sample restaurants (lib/data/restaurants.dart) into
   // Firestore. A "batch" writes them all in one go.
   static Future<void> loadSamples() {
     final batch = FirebaseFirestore.instance.batch();
+    for (final r in kSampleRestaurants) {
+      batch.set(_restaurants.doc(r.id), r.toMap());
+    }
+    return batch.commit();
+  }
+
+  // Delete ALL restaurants, then load the samples again.
+  static Future<void> resetToSamples() async {
+    final sampleIds = kSampleRestaurants.map((r) => r.id).toSet();
+    final existing = await _restaurants.get();
+    final batch = FirebaseFirestore.instance.batch();
+    for (final doc in existing.docs) {
+      // Samples are overwritten below, so only delete the others
+      // (a batch must not write the same document twice).
+      if (!sampleIds.contains(doc.id)) batch.delete(doc.reference);
+    }
     for (final r in kSampleRestaurants) {
       batch.set(_restaurants.doc(r.id), r.toMap());
     }

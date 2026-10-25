@@ -8,7 +8,9 @@ import 'product.dart';
 class Restaurant {
   final String id;
   final String name;
-  final String emoji;
+  // Photo: a web link (https://...) or a photo from the admin's phone
+  // stored as text (base64). Shown with the AppImage widget.
+  final String image;
   final String tagline; // short description, e.g. "Pizza · Pasta"
   final double rating; // out of 5
   final String deliveryTime; // e.g. "25-35 min"
@@ -17,7 +19,7 @@ class Restaurant {
   const Restaurant({
     required this.id,
     required this.name,
-    required this.emoji,
+    required this.image,
     required this.tagline,
     required this.rating,
     required this.deliveryTime,
@@ -30,7 +32,7 @@ class Restaurant {
     return Restaurant(
       id: doc.id,
       name: data['name'] ?? '',
-      emoji: data['emoji'] ?? '🍽️',
+      image: data['image'] ?? '',
       tagline: data['tagline'] ?? '',
       rating: (data['rating'] ?? 0).toDouble(),
       deliveryTime: data['deliveryTime'] ?? '',
@@ -43,7 +45,7 @@ class Restaurant {
   // The fields saved in Firestore (the id is the document's name).
   Map<String, dynamic> toMap() => {
         'name': name,
-        'emoji': emoji,
+        'image': image,
         'tagline': tagline,
         'rating': rating,
         'deliveryTime': deliveryTime,

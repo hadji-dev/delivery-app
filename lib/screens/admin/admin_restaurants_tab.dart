@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../data/restaurants.dart';
 import '../../models/restaurant.dart';
 import '../../services/restaurant_service.dart';
+import '../../widgets/app_image.dart';
 import '../../widgets/dialogs.dart';
 import 'admin_menu_screen.dart';
 
@@ -11,20 +13,23 @@ class AdminRestaurantsTab extends StatelessWidget {
   const AdminRestaurantsTab({super.key});
 
   Future<void> _add(BuildContext context) async {
-    final values = await formDialog(context, title: 'New restaurant', fields: const [
-      FormFieldSpec('Name'),
-      FormFieldSpec('Emoji (the logo)', initial: '🍽️'),
-      FormFieldSpec('Short description', initial: 'Pizza · Pasta'),
-      FormFieldSpec('Rating (0 to 5)', initial: '4.5', isNumber: true),
-      FormFieldSpec('Delivery time', initial: '25-35 min'),
-    ]);
-    if (values == null) return; // cancelled
+    final result = await formDialog(context,
+        title: 'New restaurant',
+        withImage: true,
+        fields: const [
+          FormFieldSpec('Name'),
+          FormFieldSpec('Short description', initial: 'Pizza · Pasta'),
+          FormFieldSpec('Rating (0 to 5)', initial: '4.5', isNumber: true),
+          FormFieldSpec('Delivery time', initial: '25-35 min'),
+        ]);
+    if (result == null) return; // cancelled
+    final values = result.values;
     await RestaurantService.addRestaurant(
       name: values[0],
-      emoji: values[1],
-      tagline: values[2],
-      rating: parseNumber(values[3]).clamp(0, 5).toDouble(),
-      deliveryTime: values[4],
+      image: result.image,
+      tagline: values[1],
+      rating: parseNumber(values[2]).clamp(0, 5).toDouble(),
+      deliveryTime: values[3],
     );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -38,6 +43,21 @@ class AdminRestaurantsTab extends StatelessWidget {
         message: 'It will disappear from the app for all customers. '
             'Past orders are not affected.');
     if (ok) await RestaurantService.deleteRestaurant(r.id);
+  }
+
+  Future<void> _reset(BuildContext context) async {
+    final ok = await confirmDialog(context,
+        title: 'Reset restaurants?',
+        confirmText: 'Reset',
+        message: 'ALL current restaurants (and the dishes you added) will be '
+            'deleted and replaced by the ${kSampleRestaurants.length} sample '
+            'restaurants. Past orders are not affected.');
+    if (!ok) return;
+    await RestaurantService.resetToSamples();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Restaurants reset to the samples.')));
+    }
   }
 
   @override
@@ -60,15 +80,24 @@ class AdminRestaurantsTab extends StatelessWidget {
           if (list.isEmpty) return const _EmptyState();
           return ListView.builder(
             padding: const EdgeInsets.only(bottom: 88), // room for the button
-            itemCount: list.length,
+            // One extra row at the end for the "Reset" button.
+            itemCount: list.length + 1,
             itemBuilder: (context, i) {
+              if (i == list.length) {
+                return Center(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.restart_alt),
+                    label: const Text('Reset to the sample restaurants'),
+                    onPressed: () => _reset(context),
+                  ),
+                );
+              }
               final r = list[i];
               return Card(
                 margin:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                 child: ListTile(
-                  leading:
-                      Text(r.emoji, style: const TextStyle(fontSize: 32)),
+                  leading: AppImage(r.image, width: 56, height: 56),
                   title: Text(r.name),
                   subtitle: Text('${r.tagline} · ${r.menu.length} dishes'),
                   trailing: IconButton(
@@ -114,7 +143,8 @@ class _EmptyStateState extends State<_EmptyState> {
             const SizedBox(height: 16),
             FilledButton.icon(
               icon: const Icon(Icons.download),
-              label: const Text('Load the 10 sample restaurants'),
+              label: Text(
+                  'Load the ${kSampleRestaurants.length} sample restaurants'),
               onPressed: _loading
                   ? null
                   : () async {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../models/restaurant.dart';
 import '../../services/cart.dart';
+import '../../widgets/app_image.dart';
 
 // The menu of one restaurant, grouped by category
 // (Pizza, Pasta, Drinks...). Each dish has + / - buttons.
@@ -74,31 +75,34 @@ class RestaurantScreen extends StatelessWidget {
   }
 }
 
-// Top of the menu: logo, name, tagline, rating and delivery time.
+// Top of the menu: big photo, then name, tagline, rating and delivery time.
 class _Header extends StatelessWidget {
   final Restaurant r;
   const _Header(this.r);
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Theme.of(context).colorScheme.primaryContainer,
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
-      child: Column(
-        children: [
-          Text(r.emoji, style: const TextStyle(fontSize: 56)),
-          const SizedBox(height: 4),
-          Text(r.name, style: Theme.of(context).textTheme.headlineSmall),
-          Text(r.tagline),
-          const SizedBox(height: 6),
-          Text('⭐ ${r.rating.toStringAsFixed(1)}   ·   🕒 ${r.deliveryTime}'),
-        ],
-      ),
+    return Column(
+      children: [
+        AppImage(r.image, width: double.infinity, height: 200, radius: 0),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Column(
+            children: [
+              Text(r.name, style: Theme.of(context).textTheme.headlineSmall),
+              Text(r.tagline),
+              const SizedBox(height: 6),
+              Text(
+                  '⭐ ${r.rating.toStringAsFixed(1)}   ·   🕒 ${r.deliveryTime}'),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
 
-// One dish: emoji, name, price, and either an "add" button or - qty +.
+// One dish: photo, name, price, and either an "add" button or - qty +.
 class _DishTile extends StatelessWidget {
   final Product product;
   final int quantity;
@@ -115,7 +119,9 @@ class _DishTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Text(product.emoji, style: const TextStyle(fontSize: 32)),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      minLeadingWidth: 72,
+      leading: AppImage(product.image, width: 72, height: 72),
       title: Text(product.name),
       subtitle: Text('${product.price.toStringAsFixed(2)} TND'),
       trailing: quantity == 0

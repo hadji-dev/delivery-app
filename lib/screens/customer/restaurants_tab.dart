@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/restaurant.dart';
 import '../../services/restaurant_service.dart';
+import '../../widgets/app_image.dart';
 import 'restaurant_screen.dart';
 
 // First thing the customer sees: the list of restaurants (from
@@ -52,53 +53,38 @@ class RestaurantsTab extends StatelessWidget {
           clipBehavior: Clip.antiAlias, // so the tap ripple has round corners
           child: InkWell(
             onTap: () => _open(context, r),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  _RestaurantLogo(r.emoji),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(r.name,
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 2),
-                        Text(r.tagline,
-                            style: TextStyle(color: Colors.grey.shade700)),
-                        const SizedBox(height: 6),
-                        _RatingAndTime(r),
-                      ],
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Big photo across the top of the card.
+                AppImage(r.image,
+                    width: double.infinity, height: 150, radius: 0),
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(r.name,
+                                style:
+                                    Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 2),
+                            Text(r.tagline,
+                                style: TextStyle(color: Colors.grey.shade700)),
+                          ],
+                        ),
+                      ),
+                      _RatingAndTime(r),
+                    ],
                   ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         );
       },
-    );
-  }
-}
-
-// Big emoji in a coloured circle, used as the restaurant "logo".
-class _RestaurantLogo extends StatelessWidget {
-  final String emoji;
-  const _RestaurantLogo(this.emoji);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 64,
-      height: 64,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        shape: BoxShape.circle,
-      ),
-      child: Text(emoji, style: const TextStyle(fontSize: 32)),
     );
   }
 }

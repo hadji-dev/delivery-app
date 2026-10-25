@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/product.dart';
 import '../../models/restaurant.dart';
 import '../../services/restaurant_service.dart';
+import '../../widgets/app_image.dart';
 import '../../widgets/dialogs.dart';
 
 // Edit one restaurant's menu: add and delete dishes.
@@ -13,19 +14,22 @@ class AdminMenuScreen extends StatelessWidget {
   Future<void> _addDish(BuildContext context, Restaurant r) async {
     // Suggest the first existing category to save typing.
     final suggested = r.categories.isNotEmpty ? r.categories.first : '';
-    final values = await formDialog(context, title: 'New dish', fields: [
-      const FormFieldSpec('Dish name'),
-      const FormFieldSpec('Price (TND)', isNumber: true),
-      const FormFieldSpec('Emoji', initial: '🍽️'),
-      FormFieldSpec('Category (e.g. Pizza, Drinks)', initial: suggested),
-    ]);
-    if (values == null) return;
+    final result = await formDialog(context,
+        title: 'New dish',
+        withImage: true,
+        fields: [
+          const FormFieldSpec('Dish name'),
+          const FormFieldSpec('Price (TND)', isNumber: true),
+          FormFieldSpec('Category (e.g. Pizza, Drinks)', initial: suggested),
+        ]);
+    if (result == null) return;
+    final values = result.values;
     await RestaurantService.addDish(
       r,
       name: values[0],
       price: parseNumber(values[1]),
-      emoji: values[2],
-      category: values[3],
+      image: result.image,
+      category: values[2],
     );
   }
 
@@ -55,7 +59,7 @@ class AdminMenuScreen extends StatelessWidget {
           );
         }
         return Scaffold(
-          appBar: AppBar(title: Text('${r.emoji} ${r.name} — menu')),
+          appBar: AppBar(title: Text('${r.name} — menu')),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => _addDish(context, r),
             icon: const Icon(Icons.add),
@@ -77,8 +81,8 @@ class AdminMenuScreen extends StatelessWidget {
                       ),
                       for (final dish in r.itemsIn(category))
                         ListTile(
-                          leading: Text(dish.emoji,
-                              style: const TextStyle(fontSize: 28)),
+                          leading:
+                              AppImage(dish.image, width: 56, height: 56),
                           title: Text(dish.name),
                           subtitle:
                               Text('${dish.price.toStringAsFixed(2)} TND'),

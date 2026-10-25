@@ -9,12 +9,13 @@ class AdminDriversTab extends StatelessWidget {
 
   Future<void> _add(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    final values = await formDialog(context, title: 'New driver', fields: const [
+    final result = await formDialog(context, title: 'New driver', fields: const [
       FormFieldSpec('Name'),
       FormFieldSpec('Email'),
       FormFieldSpec('Password (min. 6 characters)', isPassword: true),
     ]);
-    if (values == null) return;
+    if (result == null) return;
+    final values = result.values;
     try {
       final message = await DriverService.addDriver(
           name: values[0], email: values[1], password: values[2]);

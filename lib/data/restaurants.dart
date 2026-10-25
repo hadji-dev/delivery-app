@@ -1,174 +1,78 @@
 import '../models/product.dart';
 import '../models/restaurant.dart';
 
-// Sample restaurants. They are NOT shown directly anymore: restaurants
-// now live in Firestore and are managed by the admin in the app.
-// The admin can load these 10 samples with one button (Admin ->
-// Restaurants -> "Load sample restaurants") when the list is empty.
+// Sample restaurants. Restaurants live in Firestore and are managed by
+// the admin in the app; these 4 can be loaded with one button
+// (Admin -> Restaurants -> "Load the sample restaurants" / "Reset").
+//
+// Photos come from TheMealDB (www.themealdb.com), a free food-photo
+// database. "/medium" at the end of a link gives a smaller version of
+// the photo, which loads faster.
 // Every product id must be unique (we use "<restaurant>-<number>").
-const List<Restaurant> kSampleRestaurants = [
+
+// Builds the full TheMealDB photo link from its code.
+String _photo(String code) =>
+    'https://www.themealdb.com/images/media/meals/$code.jpg/medium';
+
+final List<Restaurant> kSampleRestaurants = [
   Restaurant(
     id: 'r1',
     name: 'Pizza Napoli',
-    emoji: '🍕',
+    image: _photo('x0lk931587671540'),
     tagline: 'Pizza · Pasta',
     rating: 4.7,
     deliveryTime: '25-35 min',
     menu: [
-      Product(id: 'r1-1', name: 'Pizza Margherita', price: 12.0, emoji: '🍕', category: 'Pizza'),
-      Product(id: 'r1-2', name: 'Pizza Tuna', price: 15.0, emoji: '🍕', category: 'Pizza'),
-      Product(id: 'r1-3', name: 'Pizza 4 Cheeses', price: 17.0, emoji: '🧀', category: 'Pizza'),
-      Product(id: 'r1-4', name: 'Spaghetti Bolognese', price: 14.0, emoji: '🍝', category: 'Pasta'),
-      Product(id: 'r1-5', name: 'Penne Arrabbiata', price: 13.0, emoji: '🍝', category: 'Pasta'),
-      Product(id: 'r1-6', name: 'Coca-Cola', price: 2.5, emoji: '🥤', category: 'Drinks'),
-      Product(id: 'r1-7', name: 'Tiramisu', price: 7.0, emoji: '🍰', category: 'Desserts'),
+      Product(id: 'r1-1', name: 'Pizza Margherita', price: 12.0, image: _photo('x0lk931587671540'), category: 'Pizza'),
+      Product(id: 'r1-2', name: 'Spaghetti Bolognese', price: 14.0, image: _photo('sutysw1468247559'), category: 'Pasta'),
+      Product(id: 'r1-3', name: 'Spaghetti Carbonara', price: 15.0, image: _photo('llcbn01574260722'), category: 'Pasta'),
+      Product(id: 'r1-4', name: 'Penne Arrabbiata', price: 13.0, image: _photo('ustsqw1468250014'), category: 'Pasta'),
+      Product(id: 'r1-5', name: 'New York Cheesecake', price: 8.0, image: _photo('swttys1511385853'), category: 'Desserts'),
     ],
   ),
   Restaurant(
     id: 'r2',
     name: 'Burger House',
-    emoji: '🍔',
-    tagline: 'Burgers · Fries',
+    image: _photo('urzj1d1587670726'),
+    tagline: 'Burgers',
     rating: 4.5,
     deliveryTime: '20-30 min',
     menu: [
-      Product(id: 'r2-1', name: 'Classic Burger', price: 13.0, emoji: '🍔', category: 'Burgers'),
-      Product(id: 'r2-2', name: 'Cheeseburger', price: 14.5, emoji: '🍔', category: 'Burgers'),
-      Product(id: 'r2-3', name: 'Double Bacon Burger', price: 19.0, emoji: '🍔', category: 'Burgers'),
-      Product(id: 'r2-4', name: 'Chicken Burger', price: 13.5, emoji: '🍗', category: 'Burgers'),
-      Product(id: 'r2-5', name: 'French Fries', price: 4.0, emoji: '🍟', category: 'Sides'),
-      Product(id: 'r2-6', name: 'Onion Rings', price: 5.0, emoji: '🧅', category: 'Sides'),
-      Product(id: 'r2-7', name: 'Milkshake', price: 6.5, emoji: '🥤', category: 'Drinks'),
+      Product(id: 'r2-1', name: 'Classic Burger', price: 13.0, image: _photo('44bzep1761848278'), category: 'Burgers'),
+      Product(id: 'r2-2', name: 'Double Cheeseburger', price: 17.0, image: _photo('urzj1d1587670726'), category: 'Burgers'),
+      Product(id: 'r2-3', name: 'Chicken & Halloumi Burger', price: 15.0, image: _photo('vdwloy1713225718'), category: 'Burgers'),
+      Product(id: 'r2-4', name: 'Kofta Burger', price: 14.0, image: _photo('lgmnff1763789847'), category: 'Burgers'),
+      Product(id: 'r2-5', name: 'Chocolate Brownie', price: 6.0, image: _photo('yypvst1511386427'), category: 'Desserts'),
     ],
   ),
   Restaurant(
     id: 'r3',
     name: 'Le Sandwich',
-    emoji: '🥪',
+    image: _photo('djdg8l1784578885'),
     tagline: 'Sandwiches · Wraps',
     rating: 4.3,
     deliveryTime: '15-25 min',
     menu: [
-      Product(id: 'r3-1', name: 'Tuna Sandwich', price: 6.0, emoji: '🥪', category: 'Sandwiches'),
-      Product(id: 'r3-2', name: 'Escalope Sandwich', price: 8.0, emoji: '🥪', category: 'Sandwiches'),
-      Product(id: 'r3-3', name: 'Merguez Sandwich', price: 7.5, emoji: '🌭', category: 'Sandwiches'),
-      Product(id: 'r3-4', name: 'Chicken Wrap', price: 8.5, emoji: '🌯', category: 'Wraps'),
-      Product(id: 'r3-5', name: 'Falafel Wrap', price: 7.0, emoji: '🌯', category: 'Wraps'),
-      Product(id: 'r3-6', name: 'Orange Juice', price: 3.5, emoji: '🧃', category: 'Drinks'),
+      Product(id: 'r3-1', name: 'Cuban Sandwich', price: 10.0, image: _photo('djdg8l1784578885'), category: 'Sandwiches'),
+      Product(id: 'r3-2', name: 'Crispy Chicken Sandwich', price: 9.0, image: _photo('sbx7n71587673021'), category: 'Sandwiches'),
+      Product(id: 'r3-3', name: 'Grilled Cheese Sandwich', price: 7.5, image: _photo('xutquv1505330523'), category: 'Sandwiches'),
+      Product(id: 'r3-4', name: 'Chawarma Wrap', price: 9.5, image: _photo('swo87v1763595282'), category: 'Wraps'),
     ],
   ),
   Restaurant(
     id: 'r4',
     name: 'Dar Tounsi',
-    emoji: '🍲',
+    image: _photo('1bsv1q1560459826'),
     tagline: 'Traditional Tunisian',
     rating: 4.8,
     deliveryTime: '30-40 min',
     menu: [
-      Product(id: 'r4-1', name: 'Couscous with Lamb', price: 18.0, emoji: '🍲', category: 'Main dishes'),
-      Product(id: 'r4-2', name: 'Ojja Merguez', price: 12.0, emoji: '🍳', category: 'Main dishes'),
-      Product(id: 'r4-3', name: 'Lablabi', price: 6.0, emoji: '🥣', category: 'Main dishes'),
-      Product(id: 'r4-4', name: 'Brik with Egg', price: 3.5, emoji: '🥟', category: 'Starters'),
-      Product(id: 'r4-5', name: 'Mechouia Salad', price: 7.0, emoji: '🥗', category: 'Starters'),
-      Product(id: 'r4-6', name: 'Bambalouni', price: 2.0, emoji: '🍩', category: 'Desserts'),
-      Product(id: 'r4-7', name: 'Mint Tea', price: 2.5, emoji: '🍵', category: 'Drinks'),
-    ],
-  ),
-  Restaurant(
-    id: 'r5',
-    name: 'Tokyo Sushi',
-    emoji: '🍣',
-    tagline: 'Sushi · Japanese',
-    rating: 4.6,
-    deliveryTime: '35-45 min',
-    menu: [
-      Product(id: 'r5-1', name: 'California Roll (8 pcs)', price: 22.0, emoji: '🍣', category: 'Sushi'),
-      Product(id: 'r5-2', name: 'Salmon Nigiri (6 pcs)', price: 24.0, emoji: '🍣', category: 'Sushi'),
-      Product(id: 'r5-3', name: 'Mixed Sushi Box', price: 39.0, emoji: '🍱', category: 'Sushi'),
-      Product(id: 'r5-4', name: 'Chicken Ramen', price: 21.0, emoji: '🍜', category: 'Hot dishes'),
-      Product(id: 'r5-5', name: 'Miso Soup', price: 7.0, emoji: '🥣', category: 'Hot dishes'),
-      Product(id: 'r5-6', name: 'Green Tea', price: 4.0, emoji: '🍵', category: 'Drinks'),
-    ],
-  ),
-  Restaurant(
-    id: 'r6',
-    name: 'Taco Loco',
-    emoji: '🌮',
-    tagline: 'Tacos · Mexican',
-    rating: 4.4,
-    deliveryTime: '20-30 min',
-    menu: [
-      Product(id: 'r6-1', name: 'Chicken Tacos', price: 11.0, emoji: '🌮', category: 'Tacos'),
-      Product(id: 'r6-2', name: 'Beef Tacos', price: 12.5, emoji: '🌮', category: 'Tacos'),
-      Product(id: 'r6-3', name: 'Mixed Tacos XL', price: 16.0, emoji: '🌮', category: 'Tacos'),
-      Product(id: 'r6-4', name: 'Chicken Burrito', price: 13.0, emoji: '🌯', category: 'Burritos'),
-      Product(id: 'r6-5', name: 'Nachos with Cheese', price: 8.0, emoji: '🧀', category: 'Sides'),
-      Product(id: 'r6-6', name: 'Lemonade', price: 4.0, emoji: '🍋', category: 'Drinks'),
-    ],
-  ),
-  Restaurant(
-    id: 'r7',
-    name: 'Crispy Chicken',
-    emoji: '🍗',
-    tagline: 'Fried chicken · Wings',
-    rating: 4.2,
-    deliveryTime: '20-30 min',
-    menu: [
-      Product(id: 'r7-1', name: 'Chicken Bucket (8 pcs)', price: 25.0, emoji: '🍗', category: 'Chicken'),
-      Product(id: 'r7-2', name: 'Spicy Wings (6 pcs)', price: 12.0, emoji: '🍗', category: 'Chicken'),
-      Product(id: 'r7-3', name: 'Chicken Tenders', price: 11.0, emoji: '🍗', category: 'Chicken'),
-      Product(id: 'r7-4', name: 'Crispy Chicken Sandwich', price: 10.0, emoji: '🥪', category: 'Sandwiches'),
-      Product(id: 'r7-5', name: 'Coleslaw', price: 3.5, emoji: '🥗', category: 'Sides'),
-      Product(id: 'r7-6', name: 'French Fries', price: 4.0, emoji: '🍟', category: 'Sides'),
-      Product(id: 'r7-7', name: 'Fanta', price: 2.5, emoji: '🥤', category: 'Drinks'),
-    ],
-  ),
-  Restaurant(
-    id: 'r8',
-    name: 'Green Bowl',
-    emoji: '🥗',
-    tagline: 'Salads · Healthy',
-    rating: 4.5,
-    deliveryTime: '15-25 min',
-    menu: [
-      Product(id: 'r8-1', name: 'Caesar Salad', price: 12.0, emoji: '🥗', category: 'Salads'),
-      Product(id: 'r8-2', name: 'Greek Salad', price: 11.0, emoji: '🥗', category: 'Salads'),
-      Product(id: 'r8-3', name: 'Quinoa Bowl', price: 14.0, emoji: '🥙', category: 'Bowls'),
-      Product(id: 'r8-4', name: 'Salmon Poke Bowl', price: 19.0, emoji: '🐟', category: 'Bowls'),
-      Product(id: 'r8-5', name: 'Fresh Smoothie', price: 7.0, emoji: '🥤', category: 'Drinks'),
-      Product(id: 'r8-6', name: 'Fruit Salad', price: 6.0, emoji: '🍓', category: 'Desserts'),
-    ],
-  ),
-  Restaurant(
-    id: 'r9',
-    name: 'Sweet Corner',
-    emoji: '🍰',
-    tagline: 'Desserts · Crêpes',
-    rating: 4.9,
-    deliveryTime: '15-25 min',
-    menu: [
-      Product(id: 'r9-1', name: 'Nutella Crêpe', price: 7.0, emoji: '🥞', category: 'Crêpes'),
-      Product(id: 'r9-2', name: 'Banana Crêpe', price: 7.5, emoji: '🥞', category: 'Crêpes'),
-      Product(id: 'r9-3', name: 'Chocolate Cake', price: 6.5, emoji: '🍰', category: 'Cakes'),
-      Product(id: 'r9-4', name: 'Cheesecake', price: 8.0, emoji: '🍰', category: 'Cakes'),
-      Product(id: 'r9-5', name: 'Ice Cream (3 scoops)', price: 6.0, emoji: '🍨', category: 'Ice cream'),
-      Product(id: 'r9-6', name: 'Cappuccino', price: 4.5, emoji: '☕', category: 'Drinks'),
-    ],
-  ),
-  Restaurant(
-    id: 'r10',
-    name: 'Grill & Co',
-    emoji: '🥩',
-    tagline: 'Grills · Plates',
-    rating: 4.6,
-    deliveryTime: '30-45 min',
-    menu: [
-      Product(id: 'r10-1', name: 'Mixed Grill Plate', price: 28.0, emoji: '🥩', category: 'Plates'),
-      Product(id: 'r10-2', name: 'Grilled Chicken Plate', price: 18.0, emoji: '🍗', category: 'Plates'),
-      Product(id: 'r10-3', name: 'Kafteji', price: 9.0, emoji: '🍳', category: 'Plates'),
-      Product(id: 'r10-4', name: 'Chawarma Sandwich', price: 9.5, emoji: '🥙', category: 'Sandwiches'),
-      Product(id: 'r10-5', name: 'Grilled Merguez Baguette', price: 8.0, emoji: '🥖', category: 'Sandwiches'),
-      Product(id: 'r10-6', name: 'Boga Cidre', price: 2.0, emoji: '🥤', category: 'Drinks'),
+      Product(id: 'r4-1', name: 'Chicken Couscous', price: 16.0, image: _photo('qxytrx1511304021'), category: 'Main dishes'),
+      Product(id: 'r4-2', name: 'Kafteji', price: 9.0, image: _photo('1bsv1q1560459826'), category: 'Main dishes'),
+      Product(id: 'r4-3', name: 'Ojja (Chakchouka)', price: 11.0, image: _photo('gpz67p1560458984'), category: 'Main dishes'),
+      Product(id: 'r4-4', name: 'Lablabi', price: 6.0, image: _photo('x2fw9e1560460636'), category: 'Main dishes'),
+      Product(id: 'r4-5', name: 'Brik with Tuna & Egg', price: 3.5, image: _photo('2dsltq1560461468'), category: 'Starters'),
+      Product(id: 'r4-6', name: 'Tunisian Orange Cake', price: 5.0, image: _photo('y4jpgq1560459207'), category: 'Desserts'),
     ],
   ),
 ];
