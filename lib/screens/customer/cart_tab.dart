@@ -75,6 +75,8 @@ class _CartTabState extends State<CartTab> {
         }
         final carts = cart.carts;
         return Column(
+          // stretch: the "Order all" bar at the bottom takes the full width
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: ListView(
