@@ -4,6 +4,7 @@ import '../../models/order.dart';
 import '../../services/auth_service.dart';
 import '../../services/order_service.dart';
 import '../../widgets/status_widgets.dart';
+import '../profile_screen.dart';
 import 'driver_order_screen.dart';
 
 // Driver home: two tabs
@@ -22,9 +23,12 @@ class DriverHomeScreen extends StatelessWidget {
           title: Text('Driver: ${driver.name}'),
           actions: [
             IconButton(
-              tooltip: 'Log out',
-              icon: const Icon(Icons.logout),
-              onPressed: AuthService.logout,
+              tooltip: 'My profile',
+              icon: const Icon(Icons.account_circle),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => ProfileScreen(user: driver)),
+              ),
             ),
           ],
           bottom: const TabBar(tabs: [

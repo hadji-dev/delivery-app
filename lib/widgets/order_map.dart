@@ -2,6 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+// Where no position is known at all (Tunis city centre).
+const kDefaultMapCenter = LatLng(36.8065, 10.1815);
+
+// The map pictures ("tiles") come from OpenStreetMap.
+// Shared by every map in the app.
+TileLayer osmTileLayer() => TileLayer(
+      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      // OpenStreetMap asks every app to identify itself.
+      userAgentPackageName: 'com.internship.delivery_app',
+    );
+
 // A map (OpenStreetMap tiles via flutter_map) showing the driver and/or
 // the delivery address. When the driver position changes, the map
 // follows the driver.
@@ -18,10 +29,8 @@ class OrderMap extends StatefulWidget {
 class _OrderMapState extends State<OrderMap> {
   final _controller = MapController();
 
-  // Used when we know no position at all (Tunis city centre).
-  static const _fallback = LatLng(36.8065, 10.1815);
-
-  LatLng get _center => widget.driver ?? widget.customer ?? _fallback;
+  LatLng get _center =>
+      widget.driver ?? widget.customer ?? kDefaultMapCenter;
 
   @override
   void didUpdateWidget(covariant OrderMap old) {
@@ -38,12 +47,7 @@ class _OrderMapState extends State<OrderMap> {
       mapController: _controller,
       options: MapOptions(initialCenter: _center, initialZoom: 15),
       children: [
-        // The map pictures ("tiles") come from OpenStreetMap.
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          // OpenStreetMap asks every app to identify itself.
-          userAgentPackageName: 'com.internship.delivery_app',
-        ),
+        osmTileLayer(),
         MarkerLayer(
           markers: [
             if (widget.customer != null)

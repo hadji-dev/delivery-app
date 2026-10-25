@@ -2,13 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/cart.dart';
-import '../../services/location_service.dart';
 import '../../services/order_service.dart';
+import 'location_picker_screen.dart';
 
-// Shows the cart, lets the customer change quantities, enter an address
-// and place the order.
+// Shows:
+//  1. the saved delivery location (with a "Change" button that opens the map)
+//  2. one card per restaurant cart, each with its own "Order" button
+//  3. an "Order all" button when there are several carts
 class CartTab extends StatefulWidget {
-  final AppUser customer;
+  final AppUser customer; // always the latest profile (comes from a stream)
   final VoidCallback onOrderPlaced;
 
   const CartTab(
@@ -19,33 +21,37 @@ class CartTab extends StatefulWidget {
 }
 
 class _CartTabState extends State<CartTab> {
-  final _address = TextEditingController();
   bool _placing = false;
 
-  Future<void> _placeOrder() async {
+  void _pickLocation() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LocationPickerScreen(customer: widget.customer)),
+    );
+  }
+
+  // Place one order per cart in [carts].
+  Future<void> _order(List<RestaurantCart> carts) async {
     final messenger = ScaffoldMessenger.of(context);
-    if (_address.text.trim().isEmpty) {
-      messenger.showSnackBar(
-          const SnackBar(content: Text('Please enter a delivery address.')));
+    if (!widget.customer.hasDeliveryLocation) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Please choose your delivery location first.')));
+      _pickLocation();
       return;
     }
     setState(() => _placing = true);
     try {
-      // Also save the phone's GPS position so the driver sees it on a map.
-      // If GPS is unavailable, the order is still placed (address only).
-      final pos = await LocationService.currentPosition();
-      await OrderService.placeOrder(
-        customer: widget.customer,
-        cart: Cart.instance,
-        address: _address.text.trim(),
-        lat: pos?.latitude,
-        lng: pos?.longitude,
-      );
-      Cart.instance.clear();
-      _address.clear();
-      messenger.showSnackBar(
-          const SnackBar(content: Text('Order placed! 🎉')));
-      widget.onOrderPlaced();
+      for (final cart in carts) {
+        await OrderService.placeOrder(customer: widget.customer, cart: cart);
+        Cart.instance.removeCart(cart.restaurant);
+      }
+      messenger.showSnackBar(SnackBar(
+          content: Text(carts.length == 1
+              ? 'Order placed! 🎉'
+              : '${carts.length} orders placed! 🎉')));
+      // Go to "My Orders" once every cart has been ordered.
+      if (Cart.instance.isEmpty) widget.onOrderPlaced();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Error: $e')));
     }
@@ -53,14 +59,8 @@ class _CartTabState extends State<CartTab> {
   }
 
   @override
-  void dispose() {
-    _address.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    // Rebuild this tab whenever the cart changes.
+    // Rebuild this tab whenever a cart changes.
     return ListenableBuilder(
       listenable: Cart.instance,
       builder: (context, _) {
@@ -72,87 +72,146 @@ class _CartTabState extends State<CartTab> {
                 textAlign: TextAlign.center),
           );
         }
-        final entries = cart.items.entries.toList();
-        final restaurant = cart.restaurant!;
+        final carts = cart.carts;
         return Column(
           children: [
             Expanded(
               child: ListView(
+                padding: const EdgeInsets.only(bottom: 8),
                 children: [
-                  // Which restaurant this cart is from.
-                  ListTile(
-                    leading: Text(restaurant.emoji,
-                        style: const TextStyle(fontSize: 28)),
-                    title: Text(restaurant.name,
-                        style: Theme.of(context).textTheme.titleMedium),
-                    subtitle: Text('Delivery in ${restaurant.deliveryTime}'),
+                  _DeliveryLocationCard(
+                    customer: widget.customer,
+                    onChange: _pickLocation,
                   ),
-                  const Divider(height: 1),
-                  for (final e in entries)
-                    ListTile(
-                      leading: Text(e.key.emoji,
-                          style: const TextStyle(fontSize: 28)),
-                      title: Text(e.key.name),
-                      subtitle: Text(
-                          '${(e.key.price * e.value).toStringAsFixed(2)} TND'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                              icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: () => cart.removeOne(e.key)),
-                          Text('${e.value}',
-                              style: const TextStyle(fontSize: 16)),
-                          IconButton(
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () => cart.add(restaurant, e.key)),
-                        ],
-                      ),
+                  for (final c in carts)
+                    _RestaurantCartCard(
+                      cart: c,
+                      busy: _placing,
+                      onOrder: () => _order([c]),
                     ),
                 ],
               ),
             ),
-            // Bottom panel: address + total + order button
-            Material(
-              elevation: 8,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  children: [
-                    TextField(
-                      controller: _address,
-                      decoration: const InputDecoration(
-                        labelText: 'Delivery address',
-                        prefixIcon: Icon(Icons.location_on),
-                        border: OutlineInputBorder(),
-                      ),
+            // With several carts, offer to order them all at once.
+            if (carts.length > 1)
+              Material(
+                elevation: 8,
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 16)),
+                      onPressed: _placing ? null : () => _order(carts),
+                      child: Text('Order all ${carts.length} carts · '
+                          '${cart.total.toStringAsFixed(2)} TND'),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Text('Total: ${cart.total.toStringAsFixed(2)} TND',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        const Spacer(),
-                        FilledButton.icon(
-                          onPressed: _placing ? null : _placeOrder,
-                          icon: _placing
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2))
-                              : const Icon(Icons.check),
-                          label: const Text('Place order'),
-                        ),
-                      ],
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
           ],
         );
       },
+    );
+  }
+}
+
+// "Deliver to: <address>   [Change]"  or  "[Choose on map]" if none yet.
+class _DeliveryLocationCard extends StatelessWidget {
+  final AppUser customer;
+  final VoidCallback onChange;
+
+  const _DeliveryLocationCard({required this.customer, required this.onChange});
+
+  @override
+  Widget build(BuildContext context) {
+    final has = customer.hasDeliveryLocation;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: ListTile(
+        leading: Icon(Icons.location_on,
+            color: has ? Colors.red : Colors.grey),
+        title: const Text('Deliver to'),
+        subtitle: Text(has
+            ? customer.deliveryAddress ?? 'Pinned location'
+            : 'No delivery location yet'),
+        trailing: has
+            ? TextButton(onPressed: onChange, child: const Text('Change'))
+            : FilledButton(
+                onPressed: onChange, child: const Text('Choose on map')),
+      ),
+    );
+  }
+}
+
+// One restaurant's cart: its dishes with - / + and an "Order" button.
+class _RestaurantCartCard extends StatelessWidget {
+  final RestaurantCart cart;
+  final bool busy;
+  final VoidCallback onOrder;
+
+  const _RestaurantCartCard(
+      {required this.cart, required this.busy, required this.onOrder});
+
+  @override
+  Widget build(BuildContext context) {
+    final r = cart.restaurant;
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          children: [
+            // Header: restaurant + delete-cart button
+            ListTile(
+              leading: Text(r.emoji, style: const TextStyle(fontSize: 28)),
+              title: Text(r.name,
+                  style: Theme.of(context).textTheme.titleMedium),
+              subtitle: Text('Delivery in ${r.deliveryTime}'),
+              trailing: IconButton(
+                tooltip: 'Remove this cart',
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => Cart.instance.removeCart(r),
+              ),
+            ),
+            const Divider(height: 1),
+            for (final e in cart.items.entries)
+              ListTile(
+                dense: true,
+                title: Text(e.key.name),
+                subtitle: Text(
+                    '${(e.key.price * e.value).toStringAsFixed(2)} TND'),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () => Cart.instance.removeOne(r, e.key)),
+                    Text('${e.value}', style: const TextStyle(fontSize: 16)),
+                    IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: () => Cart.instance.add(r, e.key)),
+                  ],
+                ),
+              ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Text('Total: ${cart.total.toStringAsFixed(2)} TND',
+                      style: Theme.of(context).textTheme.titleMedium),
+                  const Spacer(),
+                  FilledButton.tonalIcon(
+                    onPressed: busy ? null : onOrder,
+                    icon: const Icon(Icons.check),
+                    label: const Text('Order'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

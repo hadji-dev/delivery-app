@@ -19,8 +19,15 @@ class _SignupScreenState extends State<SignupScreen> {
   String? _error;
 
   Future<void> _signUp() async {
-    if (_name.text.trim().isEmpty) {
-      setState(() => _error = 'Please enter your name.');
+    // Check the fields before calling Firebase.
+    if (_name.text.trim().isEmpty ||
+        _email.text.trim().isEmpty ||
+        _password.text.isEmpty) {
+      setState(() => _error = 'Please fill in all the fields.');
+      return;
+    }
+    if (_password.text.length < 6) {
+      setState(() => _error = 'Password must be at least 6 characters.');
       return;
     }
     setState(() {

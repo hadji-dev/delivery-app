@@ -15,13 +15,11 @@ class OrderService {
 
   // ---------- Customer ----------
 
-  // Create a new order from the cart contents.
+  // Create a new order from one restaurant's cart, delivered to the
+  // customer's saved location.
   static Future<void> placeOrder({
     required AppUser customer,
-    required Cart cart,
-    required String address,
-    double? lat,
-    double? lng,
+    required RestaurantCart cart,
   }) async {
     final items = cart.items.entries
         .map((e) => OrderItem(
@@ -34,14 +32,14 @@ class OrderService {
     await _orders.add({
       'customerId': customer.uid,
       'customerName': customer.name,
-      'restaurantName': cart.restaurant?.name ?? '',
-      'address': address,
+      'restaurantName': cart.restaurant.name,
+      'address': customer.deliveryAddress ?? '',
       'items': items,
       'total': cart.total,
       'status': OrderStatus.pending,
       'createdAt': FieldValue.serverTimestamp(),
-      'customerLat': lat,
-      'customerLng': lng,
+      'customerLat': customer.deliveryLat,
+      'customerLng': customer.deliveryLng,
       'driverId': null,
       'driverName': null,
       'driverLat': null,

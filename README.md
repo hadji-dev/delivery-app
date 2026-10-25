@@ -39,9 +39,14 @@ log in anymore).
 
 | Collection | One document is…                                         |
 |------------|----------------------------------------------------------|
-| `users`    | a customer profile (name, email), id = the user's uid    |
+| `users`    | a customer profile (name, email, saved delivery location: `deliveryAddress`, `deliveryLat`, `deliveryLng`), id = the user's uid |
 | `drivers`  | a driver (email, name), added by hand                    |
 | `orders`   | an order: customer, restaurant, items, total, address, status, driver + driver position |
+
+A customer can fill carts from several restaurants at once; each
+restaurant's cart becomes its own order (one pickup per driver).
+The delivery location is picked on a map, and the readable address is
+looked up with OpenStreetMap's Nominatim service.
 
 Order status goes: `pending` → `accepted` → `picked_up` → `on_the_way`
 → `delivered`.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/cart.dart';
+import '../profile_screen.dart';
 import 'cart_tab.dart';
 import 'orders_tab.dart';
 import 'restaurants_tab.dart';
@@ -37,12 +38,13 @@ class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
         title: Text(_titles[_tab]),
         actions: [
           IconButton(
-            tooltip: 'Log out',
-            icon: const Icon(Icons.logout),
-            onPressed: () {
-              Cart.instance.clear();
-              AuthService.logout();
-            },
+            tooltip: 'My profile',
+            icon: const Icon(Icons.account_circle),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => ProfileScreen(user: widget.customer)),
+            ),
           ),
         ],
       ),

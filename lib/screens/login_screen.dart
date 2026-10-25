@@ -21,6 +21,12 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
 
   Future<void> _login() async {
+    // Check the fields first: sending empty values to Firebase gives
+    // a confusing technical error.
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'Please enter your email and password.');
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;

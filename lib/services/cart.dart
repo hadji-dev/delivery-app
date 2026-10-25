@@ -3,66 +3,78 @@ import 'package:flutter/foundation.dart';
 import '../models/product.dart';
 import '../models/restaurant.dart';
 
-// The shopping cart, kept in memory (it is lost if the app is closed).
+// The dishes chosen from ONE restaurant.
+// Each one becomes its own order (one restaurant = one pickup for the
+// driver).
+class RestaurantCart {
+  final Restaurant restaurant;
+  final Map<Product, int> items = {}; // product -> quantity
+
+  RestaurantCart(this.restaurant);
+
+  int get count => items.values.fold(0, (sum, q) => sum + q);
+
+  double get total =>
+      items.entries.fold(0.0, (sum, e) => sum + e.key.price * e.value);
+}
+
+// All the customer's carts, kept in memory (lost if the app is closed).
+// The customer can fill carts from several restaurants at the same time.
 //
-// It extends ChangeNotifier: whenever the cart changes we call
+// It extends ChangeNotifier: whenever a cart changes we call
 // notifyListeners(), and any widget listening to it rebuilds.
 // This is like the "Observer" pattern in Java.
-//
-// Like real delivery apps, a cart only holds food from ONE restaurant,
-// so the driver has a single place to pick up the order.
 class Cart extends ChangeNotifier {
-  // One shared cart for the whole app (a simple singleton).
+  // One shared object for the whole app (a simple singleton).
   static final Cart instance = Cart._();
   Cart._();
 
-  // product -> quantity
-  final Map<Product, int> _items = {};
+  // restaurant id -> that restaurant's cart (kept in the order added)
+  final Map<String, RestaurantCart> _carts = {};
 
-  // The restaurant the items come from (null when the cart is empty).
-  Restaurant? _restaurant;
+  List<RestaurantCart> get carts => _carts.values.toList();
 
-  Map<Product, int> get items => Map.unmodifiable(_items);
-  Restaurant? get restaurant => _restaurant;
+  bool get isEmpty => _carts.isEmpty;
 
-  int get count => _items.values.fold(0, (sum, q) => sum + q);
+  // Total number of dishes in all carts (for the badge on the Cart tab).
+  int get count => _carts.values.fold(0, (sum, c) => sum + c.count);
 
-  double get total => _items.entries
-      .fold(0.0, (sum, e) => sum + e.key.price * e.value);
+  // Total price of all carts.
+  double get total => _carts.values.fold(0.0, (sum, c) => sum + c.total);
 
-  bool get isEmpty => _items.isEmpty;
+  RestaurantCart? cartFor(Restaurant r) => _carts[r.id];
 
-  int quantityOf(Product p) => _items[p] ?? 0;
+  int quantityOf(Restaurant r, Product p) => _carts[r.id]?.items[p] ?? 0;
 
-  // True if adding food from [r] would mix two restaurants.
-  bool isFromOtherRestaurant(Restaurant r) =>
-      _restaurant != null && _restaurant!.id != r.id;
-
-  // Add one [p] from restaurant [r].
-  // Callers must first check isFromOtherRestaurant() and ask the user
-  // (adding from another restaurant empties the cart first).
   void add(Restaurant r, Product p) {
-    if (isFromOtherRestaurant(r)) _items.clear();
-    _restaurant = r;
-    _items[p] = (_items[p] ?? 0) + 1;
+    // Create this restaurant's cart the first time.
+    final cart = _carts.putIfAbsent(r.id, () => RestaurantCart(r));
+    cart.items[p] = (cart.items[p] ?? 0) + 1;
     notifyListeners();
   }
 
-  void removeOne(Product p) {
-    final q = _items[p];
-    if (q == null) return;
+  void removeOne(Restaurant r, Product p) {
+    final cart = _carts[r.id];
+    final q = cart?.items[p];
+    if (cart == null || q == null) return;
     if (q <= 1) {
-      _items.remove(p);
+      cart.items.remove(p);
     } else {
-      _items[p] = q - 1;
+      cart.items[p] = q - 1;
     }
-    if (_items.isEmpty) _restaurant = null;
+    // Remove the restaurant's cart when it becomes empty.
+    if (cart.items.isEmpty) _carts.remove(r.id);
+    notifyListeners();
+  }
+
+  // Remove one restaurant's whole cart (e.g. after ordering it).
+  void removeCart(Restaurant r) {
+    _carts.remove(r.id);
     notifyListeners();
   }
 
   void clear() {
-    _items.clear();
-    _restaurant = null;
+    _carts.clear();
     notifyListeners();
   }
 }

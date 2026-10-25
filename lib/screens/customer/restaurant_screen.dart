@@ -6,37 +6,11 @@ import '../../services/cart.dart';
 
 // The menu of one restaurant, grouped by category
 // (Pizza, Pasta, Drinks...). Each dish has + / - buttons.
-// A "View cart" bar appears at the bottom once something is in the cart.
+// A "View cart" bar appears at the bottom once this restaurant's cart
+// has something in it. Carts from other restaurants are kept as well.
 class RestaurantScreen extends StatelessWidget {
   final Restaurant restaurant;
   const RestaurantScreen({super.key, required this.restaurant});
-
-  // Add a dish. If the cart has food from another restaurant, ask first.
-  Future<void> _add(BuildContext context, Product p) async {
-    final cart = Cart.instance;
-    if (cart.isFromOtherRestaurant(restaurant)) {
-      final ok = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Start a new cart?'),
-          content: Text(
-              'Your cart has food from ${cart.restaurant!.name}. '
-              'You can only order from one restaurant at a time.\n\n'
-              'Empty the cart and add this dish?'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel')),
-            FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('New cart')),
-          ],
-        ),
-      );
-      if (ok != true) return;
-    }
-    cart.add(restaurant, p);
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +33,9 @@ class RestaurantScreen extends StatelessWidget {
               for (final p in restaurant.itemsIn(category))
                 _DishTile(
                   product: p,
-                  quantity: Cart.instance.quantityOf(p),
-                  onAdd: () => _add(context, p),
-                  onRemove: () => Cart.instance.removeOne(p),
+                  quantity: Cart.instance.quantityOf(restaurant, p),
+                  onAdd: () => Cart.instance.add(restaurant, p),
+                  onRemove: () => Cart.instance.removeOne(restaurant, p),
                 ),
             ],
           ],
@@ -70,11 +44,9 @@ class RestaurantScreen extends StatelessWidget {
       bottomNavigationBar: ListenableBuilder(
         listenable: Cart.instance,
         builder: (context, _) {
-          final cart = Cart.instance;
-          // Only show the bar when the cart has food from THIS restaurant.
-          if (cart.isEmpty || cart.restaurant?.id != restaurant.id) {
-            return const SizedBox.shrink();
-          }
+          // Only show the bar when THIS restaurant's cart has something.
+          final cart = Cart.instance.cartFor(restaurant);
+          if (cart == null) return const SizedBox.shrink();
           return SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(12),
