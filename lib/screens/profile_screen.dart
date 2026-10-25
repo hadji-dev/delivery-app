@@ -39,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 24),
               _NameSection(u),
               const SizedBox(height: 16),
-              if (!u.isDriver) ...[
+              if (!u.isDriver && !u.isAdmin) ...[
                 _LocationSection(u),
                 const SizedBox(height: 16),
               ],
@@ -82,9 +82,18 @@ class _Header extends StatelessWidget {
         Text(u.email, style: TextStyle(color: Colors.grey.shade700)),
         const SizedBox(height: 6),
         Chip(
-          avatar: Icon(u.isDriver ? Icons.delivery_dining : Icons.person,
+          avatar: Icon(
+              u.isAdmin
+                  ? Icons.admin_panel_settings
+                  : u.isDriver
+                      ? Icons.delivery_dining
+                      : Icons.person,
               size: 18),
-          label: Text(u.isDriver ? 'Driver' : 'Customer'),
+          label: Text(u.isAdmin
+              ? 'Admin'
+              : u.isDriver
+                  ? 'Driver'
+                  : 'Customer'),
         ),
       ],
     );

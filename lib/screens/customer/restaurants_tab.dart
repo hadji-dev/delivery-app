@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../data/restaurants.dart';
 import '../../models/restaurant.dart';
+import '../../services/restaurant_service.dart';
 import 'restaurant_screen.dart';
 
-// First thing the customer sees: the list of restaurants.
-// Tapping one opens its menu.
+// First thing the customer sees: the list of restaurants (from
+// Firestore, live: restaurants added or deleted by the admin appear or
+// disappear right away). Tapping one opens its menu.
 class RestaurantsTab extends StatelessWidget {
   // Called when the customer taps "View cart" inside a restaurant,
   // so the home screen can switch to the Cart tab.
@@ -24,11 +25,28 @@ class RestaurantsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<List<Restaurant>>(
+      stream: RestaurantService.all(),
+      builder: (context, snap) {
+        if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
+        if (!snap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final restaurants = snap.data!;
+        if (restaurants.isEmpty) {
+          return const Center(child: Text('No restaurants yet.'));
+        }
+        return _buildList(context, restaurants);
+      },
+    );
+  }
+
+  Widget _buildList(BuildContext context, List<Restaurant> restaurants) {
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: kRestaurants.length,
+      itemCount: restaurants.length,
       itemBuilder: (context, i) {
-        final r = kRestaurants[i];
+        final r = restaurants[i];
         return Card(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           clipBehavior: Clip.antiAlias, // so the tap ripple has round corners

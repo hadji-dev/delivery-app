@@ -23,6 +23,12 @@ class RestaurantScreen extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 16),
           children: [
             _Header(restaurant),
+            if (restaurant.menu.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(32),
+                child: Text('No dishes on the menu yet.',
+                    textAlign: TextAlign.center),
+              ),
             // One section per category: a title, then its dishes.
             for (final category in restaurant.categories) ...[
               Padding(

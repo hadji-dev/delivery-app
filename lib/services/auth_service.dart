@@ -3,18 +3,21 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'cart.dart';
 
-// The two kinds of users.
+// The three kinds of users.
 class Roles {
   static const customer = 'customer';
   static const driver = 'driver';
+  static const admin = 'admin';
 }
 
 // Who is logged in: name + role (+ saved delivery location for customers).
 //  - Customers sign up in the app; their profile is saved in
 //    Firestore under users/{uid}.
-//  - Drivers are added by hand by the admin (see README.md):
+//  - Drivers are added by the admin (in the app's admin screens):
 //    an account in Firebase Authentication + a document in the
 //    "drivers" collection with their email and name.
+//  - Admins are added by hand in the Firebase console the same way,
+//    in the "admins" collection (see README.md).
 class AppUser {
   final String uid;
   final String name;
@@ -43,6 +46,7 @@ class AppUser {
   });
 
   bool get isDriver => role == Roles.driver;
+  bool get isAdmin => role == Roles.admin;
   bool get hasDeliveryLocation => deliveryLat != null && deliveryLng != null;
 }
 
@@ -51,6 +55,7 @@ class AuthService {
   static final _auth = FirebaseAuth.instance;
   static final _users = FirebaseFirestore.instance.collection('users');
   static final _drivers = FirebaseFirestore.instance.collection('drivers');
+  static final _admins = FirebaseFirestore.instance.collection('admins');
 
   // Emits the logged-in Firebase user, or null when logged out.
   static Stream<User?> authChanges() => _auth.authStateChanges();
@@ -87,28 +92,33 @@ class AuthService {
   // "async*" makes this a function that produces a Stream:
   // each "yield" sends one value to whoever listens.
   static Stream<AppUser?> profileStream(User user) async* {
-    // 1) Is this email in the "drivers" collection? -> driver.
+    // 1) Is this email in "admins"? -> admin.
+    // 2) Else, is it in "drivers"? -> driver.
     // Firebase Auth stores emails in lower case, so compare in lower case.
     final email = (user.email ?? '').toLowerCase();
-    final driverDocs =
-        await _drivers.where('email', isEqualTo: email).limit(1).get();
-    if (driverDocs.docs.isNotEmpty) {
-      final ref = driverDocs.docs.first.reference;
+    final staffCollections = {Roles.admin: _admins, Roles.driver: _drivers};
+    for (final entry in staffCollections.entries) {
+      final role = entry.key;
+      final docs =
+          await entry.value.where('email', isEqualTo: email).limit(1).get();
+      if (docs.docs.isEmpty) continue; // not in this collection
+
+      final ref = docs.docs.first.reference;
       yield* ref.snapshots().map((doc) {
         final data = doc.data();
-        if (data == null) return null; // driver was removed by the admin
+        if (data == null) return null; // removed while logged in
         return AppUser(
           uid: user.uid,
           name: data['name'] ?? email,
           email: email,
-          role: Roles.driver,
+          role: role,
           ref: ref,
         );
       });
       return;
     }
 
-    // 2) Otherwise it's a customer: watch their profile in "users".
+    // 3) Otherwise it's a customer: watch their profile in "users".
     // We listen instead of reading once because right after sign-up the
     // user is logged in a split second *before* the profile is saved.
     final ref = _users.doc(user.uid);

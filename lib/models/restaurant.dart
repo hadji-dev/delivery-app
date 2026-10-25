@@ -1,6 +1,10 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'product.dart';
 
-// A restaurant and its menu.
+// A restaurant and its menu, stored in the Firestore "restaurants"
+// collection (one document per restaurant, the dishes in a "menu" list).
+// The admin adds and deletes them from the app.
 class Restaurant {
   final String id;
   final String name;
@@ -19,6 +23,32 @@ class Restaurant {
     required this.deliveryTime,
     required this.menu,
   });
+
+  factory Restaurant.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? {};
+    final rawMenu = (data['menu'] as List?) ?? [];
+    return Restaurant(
+      id: doc.id,
+      name: data['name'] ?? '',
+      emoji: data['emoji'] ?? '🍽️',
+      tagline: data['tagline'] ?? '',
+      rating: (data['rating'] ?? 0).toDouble(),
+      deliveryTime: data['deliveryTime'] ?? '',
+      menu: rawMenu
+          .map((m) => Product.fromMap(Map<String, dynamic>.from(m)))
+          .toList(),
+    );
+  }
+
+  // The fields saved in Firestore (the id is the document's name).
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'emoji': emoji,
+        'tagline': tagline,
+        'rating': rating,
+        'deliveryTime': deliveryTime,
+        'menu': menu.map((p) => p.toMap()).toList(),
+      };
 
   // The menu's categories, in the order they first appear in the menu.
   // e.g. ["Pizza", "Pasta", "Drinks"]

@@ -1,11 +1,12 @@
 import '../models/product.dart';
 import '../models/restaurant.dart';
 
-// All restaurants shown in the app.
-// They are hard-coded (not in Firestore) to keep the app simple.
-// To add a restaurant, copy one block and change the values.
+// Sample restaurants. They are NOT shown directly anymore: restaurants
+// now live in Firestore and are managed by the admin in the app.
+// The admin can load these 10 samples with one button (Admin ->
+// Restaurants -> "Load sample restaurants") when the list is empty.
 // Every product id must be unique (we use "<restaurant>-<number>").
-const List<Restaurant> kRestaurants = [
+const List<Restaurant> kSampleRestaurants = [
   Restaurant(
     id: 'r1',
     name: 'Pizza Napoli',
