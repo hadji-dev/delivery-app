@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../models/order.dart';
 import '../../services/order_service.dart';
@@ -29,7 +28,7 @@ class OrderTrackingScreen extends StatelessWidget {
           return Column(
             children: [
               // Map takes the top half of the screen.
-              Expanded(child: _buildMap(o)),
+              Expanded(child: OrderMap.forOrder(o)),
               // Details on the bottom half.
               Expanded(
                 child: ListView(
@@ -37,12 +36,11 @@ class OrderTrackingScreen extends StatelessWidget {
                   children: [
                     StatusSteps(o.status),
                     const Divider(height: 24),
-                    if (o.restaurantName.isNotEmpty)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.restaurant),
-                        title: Text(o.restaurantName),
-                      ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.restaurant),
+                      title: Text(o.restaurantName),
+                    ),
                     if (o.driverName != null)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -67,27 +65,6 @@ class OrderTrackingScreen extends StatelessWidget {
           );
         },
       ),
-    );
-  }
-
-  Widget _buildMap(DeliveryOrder o) {
-    // Before the driver shares a position, show a message instead of
-    // an empty map (unless we at least know the delivery point).
-    if (!o.hasDriverLocation && !o.hasCustomerLocation) {
-      return Container(
-        color: Colors.grey.shade200,
-        alignment: Alignment.center,
-        child: Text(
-          o.status == OrderStatus.pending
-              ? 'Waiting for a driver to accept your order…'
-              : 'Waiting for the driver\'s location…',
-        ),
-      );
-    }
-    return OrderMap(
-      driver: o.hasDriverLocation ? LatLng(o.driverLat!, o.driverLng!) : null,
-      customer:
-          o.hasCustomerLocation ? LatLng(o.customerLat!, o.customerLng!) : null,
     );
   }
 }

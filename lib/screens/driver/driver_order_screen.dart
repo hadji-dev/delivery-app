@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../models/order.dart';
 import '../../services/auth_service.dart';
@@ -120,14 +119,7 @@ class _DriverOrderScreenState extends State<DriverOrderScreen> {
           return Column(
             children: [
               Expanded(
-                child: OrderMap(
-                  driver: o.hasDriverLocation
-                      ? LatLng(o.driverLat!, o.driverLng!)
-                      : null,
-                  customer: o.hasCustomerLocation
-                      ? LatLng(o.customerLat!, o.customerLng!)
-                      : null,
-                ),
+                child: OrderMap.forOrder(o),
               ),
               Expanded(
                 child: ListView(
@@ -137,8 +129,7 @@ class _DriverOrderScreenState extends State<DriverOrderScreen> {
                     const SizedBox(height: 8),
                     Text(o.customerName,
                         style: Theme.of(context).textTheme.titleLarge),
-                    if (o.restaurantName.isNotEmpty)
-                      Text('🍽️ Pick up at: ${o.restaurantName}'),
+                    Text('🍽️ Pick up at: ${o.restaurantName}'),
                     Text('📍 Deliver to: ${o.address}'),
                     Text('🧾 ${o.itemsSummary}'),
                     Text('💰 ${o.total.toStringAsFixed(2)} TND'),

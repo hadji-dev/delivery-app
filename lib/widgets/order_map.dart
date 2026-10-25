@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../models/order.dart';
+
 // Where no position is known at all (Tunis city centre).
 const kDefaultMapCenter = LatLng(36.8065, 10.1815);
 
@@ -21,6 +23,16 @@ class OrderMap extends StatefulWidget {
   final LatLng? customer;
 
   const OrderMap({super.key, this.driver, this.customer});
+
+  // The map for one order: the driver (once they share their position)
+  // and the delivery address.
+  factory OrderMap.forOrder(DeliveryOrder o) => OrderMap(
+        driver:
+            o.hasDriverLocation ? LatLng(o.driverLat!, o.driverLng!) : null,
+        customer: o.hasCustomerLocation
+            ? LatLng(o.customerLat!, o.customerLng!)
+            : null,
+      );
 
   @override
   State<OrderMap> createState() => _OrderMapState();

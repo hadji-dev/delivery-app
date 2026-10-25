@@ -59,7 +59,7 @@ When this account logs in, the app opens the **Admin** screens.
 | `users`       | a customer profile (name, email, saved delivery location: `deliveryAddress`, `deliveryLat`, `deliveryLng`), id = the user's uid |
 | `drivers`     | a driver (`email`, `name`), added by the admin           |
 | `admins`      | an admin (`email`, `name`), added in the Firebase console |
-| `restaurants` | a restaurant (name, emoji, tagline, rating, deliveryTime) and its `menu` (list of dishes: id, name, price, emoji, category) |
+| `restaurants` | a restaurant (name, image, tagline, rating, deliveryTime) and its `menu` (list of dishes: id, name, price, image, category) |
 | `orders`      | an order: customer, restaurant, items, total, address, status, driver + driver position |
 
 On login the app checks `admins`, then `drivers`; anyone else is a
@@ -83,7 +83,7 @@ data, which is fine for a demo but not for a real launch.
 | Folder / file | What's inside |
 |---------------|---------------|
 | `main.dart` | Starts Firebase; `AuthGate` shows login, customer, driver or admin screens |
-| `data/` | The 10 sample restaurants (loaded into Firestore by the admin) |
+| `data/` | The 4 sample restaurants (loaded into Firestore by the admin) |
 | `models/` | Data classes: `Product`, `Restaurant`, `DeliveryOrder` |
 | `services/` | Login & profile (`auth_service`), orders, restaurants, drivers, cart, GPS, address lookup |
 | `screens/` | Login & sign-up, profile, `customer/`, `driver/` and `admin/` screens |

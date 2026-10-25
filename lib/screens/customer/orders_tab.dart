@@ -34,8 +34,7 @@ class OrdersTab extends StatelessWidget {
             return Card(
               margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: ListTile(
-                title: Text(
-                    o.restaurantName.isEmpty ? 'Order' : o.restaurantName),
+                title: Text(o.restaurantName),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

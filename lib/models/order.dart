@@ -57,9 +57,10 @@ class OrderItem {
 
 // An order as stored in the Firestore "orders" collection.
 // Similar to a Java POJO: fields + a way to build it from a database document.
+// (The document also has "customerId" and "driverId": they are only used
+// in database queries, so the app never needs to read them here.)
 class DeliveryOrder {
   final String id;
-  final String customerId;
   final String customerName;
   final String restaurantName; // where the driver picks the food up
   final String address;
@@ -68,19 +69,17 @@ class DeliveryOrder {
   final String status;
   final DateTime? createdAt;
 
-  // Where to deliver (from the customer's phone GPS, may be missing).
+  // Where to deliver (the pin the customer placed on the map).
   final double? customerLat;
   final double? customerLng;
 
-  // Filled in when a driver accepts the order.
-  final String? driverId;
+  // Filled in when a driver accepts the order / shares their position.
   final String? driverName;
   final double? driverLat;
   final double? driverLng;
 
   DeliveryOrder({
     required this.id,
-    required this.customerId,
     required this.customerName,
     required this.restaurantName,
     required this.address,
@@ -90,7 +89,6 @@ class DeliveryOrder {
     this.createdAt,
     this.customerLat,
     this.customerLng,
-    this.driverId,
     this.driverName,
     this.driverLat,
     this.driverLng,
@@ -105,9 +103,7 @@ class DeliveryOrder {
     final rawItems = (data['items'] as List?) ?? [];
     return DeliveryOrder(
       id: doc.id,
-      customerId: data['customerId'] ?? '',
       customerName: data['customerName'] ?? '',
-      // older test orders were created before restaurants existed
       restaurantName: data['restaurantName'] ?? '',
       address: data['address'] ?? '',
       items: rawItems
@@ -119,7 +115,6 @@ class DeliveryOrder {
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       customerLat: (data['customerLat'] as num?)?.toDouble(),
       customerLng: (data['customerLng'] as num?)?.toDouble(),
-      driverId: data['driverId'],
       driverName: data['driverName'],
       driverLat: (data['driverLat'] as num?)?.toDouble(),
       driverLng: (data['driverLng'] as num?)?.toDouble(),

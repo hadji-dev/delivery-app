@@ -100,8 +100,7 @@ class _AvailableOrders extends StatelessWidget {
                     Text(o.customerName,
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 4),
-                    if (o.restaurantName.isNotEmpty)
-                      Text('🍽️ Pick up at: ${o.restaurantName}'),
+                    Text('🍽️ Pick up at: ${o.restaurantName}'),
                     Text('📍 Deliver to: ${o.address}'),
                     Text('🧾 ${o.itemsSummary}'),
                     const SizedBox(height: 8),
@@ -153,9 +152,7 @@ class _MyDeliveries extends StatelessWidget {
             return Card(
               margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               child: ListTile(
-                title: Text(o.restaurantName.isEmpty
-                    ? o.customerName
-                    : '${o.restaurantName} → ${o.customerName}'),
+                title: Text('${o.restaurantName} → ${o.customerName}'),
                 // Address, then the status chip under it
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

@@ -40,10 +40,8 @@ class OrderService {
       'createdAt': FieldValue.serverTimestamp(),
       'customerLat': customer.deliveryLat,
       'customerLng': customer.deliveryLng,
-      'driverId': null,
-      'driverName': null,
-      'driverLat': null,
-      'driverLng': null,
+      // driverId, driverName, driverLat, driverLng are added later,
+      // when a driver accepts the order.
     });
   }
 

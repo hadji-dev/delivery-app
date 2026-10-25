@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 
 // Create a customer account.
-// (Drivers can't sign up: the admin adds them by hand, see README.md.)
+// (Drivers can't sign up: the admin adds them in the admin screens.)
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 

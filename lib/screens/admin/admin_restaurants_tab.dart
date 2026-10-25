@@ -120,7 +120,7 @@ class AdminRestaurantsTab extends StatelessWidget {
   }
 }
 
-// No restaurants yet: offer to load the 10 sample ones.
+// No restaurants yet: offer to load the sample ones.
 class _EmptyState extends StatefulWidget {
   const _EmptyState();
 

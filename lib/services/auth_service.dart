@@ -68,12 +68,8 @@ class AuthService {
   }) async {
     final cred = await _auth.createUserWithEmailAndPassword(
         email: email, password: password);
-    // Save the profile (name + role) next to the account.
-    await _users.doc(cred.user!.uid).set({
-      'name': name,
-      'email': email,
-      'role': Roles.customer,
-    });
+    // Save the profile next to the account.
+    await _users.doc(cred.user!.uid).set({'name': name, 'email': email});
   }
 
   static Future<void> login(String email, String password) {
