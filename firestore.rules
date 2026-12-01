@@ -1,0 +1,110 @@
+rules_version = '2';
+
+// Security rules for QuickDelivery.
+//
+// Roles (same logic as lib/services/auth_service.dart):
+//  - admin    = has a document admins/{email}   (added in the Firebase console)
+//  - driver   = has a document drivers/{email}  (added by an admin in the app)
+//  - customer = anyone else who is logged in    (profile in users/{uid})
+// The document ID of admins/drivers MUST be the email in lower case,
+// because rules can only check documents by their ID.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+    function signedIn() { return request.auth != null; }
+    function myEmail()  { return request.auth.token.email.lower(); }
+    function isAdmin()  {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(myEmail()));
+    }
+    function isDriver() {
+      return signedIn() && exists(/databases/$(database)/documents/drivers/$(myEmail()));
+    }
+    // Only these fields change in this update.
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+    // The allowed order status steps for a driver.
+    function isNextStatus(from, to) {
+      return (from == 'accepted'   && to == 'picked_up')
+          || (from == 'picked_up'  && to == 'on_the_way')
+          || (from == 'on_the_way' && to == 'delivered');
+    }
+
+    // ---------- Customer profiles: users/{uid} ----------
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'email'])
+        && request.resource.data.name is string
+        && request.resource.data.email is string;
+      allow update: if signedIn() && request.auth.uid == uid
+        && onlyChanges(['name', 'deliveryAddress', 'deliveryLat', 'deliveryLng']);
+      allow delete: if false;
+    }
+
+    // ---------- Admins: admins/{email} (only edited in the console) ----------
+    match /admins/{email} {
+      // Each user may check "am I an admin?"; admins see everything.
+      allow read: if signedIn() && (resource.data.email == myEmail() || isAdmin());
+      // An admin may rename themselves (profile screen); nothing else.
+      allow update: if isAdmin() && email == myEmail() && onlyChanges(['name']);
+      allow create, delete: if false;
+    }
+
+    // ---------- Drivers: drivers/{email} ----------
+    match /drivers/{email} {
+      allow read: if signedIn() && (resource.data.email == myEmail() || isAdmin());
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'name'])
+        && request.resource.data.email == email;
+      allow delete: if isAdmin();
+      // A driver may rename themselves (profile screen).
+      allow update: if signedIn() && email == myEmail() && onlyChanges(['name']);
+    }
+
+    // ---------- Restaurants: everyone logged in reads, admins write ----------
+    match /restaurants/{restaurantId} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // ---------- Orders ----------
+    match /orders/{orderId} {
+      allow read: if signedIn() && (
+           resource.data.customerId == request.auth.uid               // my own order
+        || (isDriver() && resource.data.status == 'pending')          // available to drivers
+        || (isDriver() && resource.data.get('driverId', '') == request.auth.uid) // my delivery
+        || isAdmin()
+      );
+
+      // A customer places an order for themselves, waiting for a driver.
+      allow create: if signedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly([
+             'customerId', 'customerName', 'restaurantName', 'address',
+             'items', 'total', 'status', 'createdAt',
+             'customerLat', 'customerLng'])
+        && request.resource.data.items is list
+        && request.resource.data.total is number
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isDriver() && (
+        // 1) Accept a pending order (assigns it to me).
+        (resource.data.status == 'pending'
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.driverId == request.auth.uid
+          && onlyChanges(['status', 'driverId', 'driverName']))
+        ||
+        // 2) Move my order to the next step, or share my position.
+        (resource.data.get('driverId', '') == request.auth.uid
+          && onlyChanges(['status', 'driverLat', 'driverLng'])
+          && (request.resource.data.status == resource.data.status
+              || isNextStatus(resource.data.status, request.resource.data.status)))
+      );
+
+      allow delete: if isAdmin();
+    }
+  }
+}

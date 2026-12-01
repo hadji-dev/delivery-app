@@ -1,100 +1,157 @@
 # QuickDelivery
 
-A food delivery app for Android, built with Flutter and Firebase.
+A food delivery app for Android, built with **Flutter** and **Firebase**,
+with three roles: customers, drivers and admins.
 
-- **Customers** sign up, pick restaurants, fill carts, place orders,
-  and follow them live (status + driver position on a map).
-- **Drivers** see waiting orders, accept one, move it through the
-  statuses and share their GPS position while delivering.
-- **Admins** add/delete restaurants and their dishes, and add/remove
-  drivers, from inside the app.
+## Features
 
-Firebase project: `delivery-app-5423e`.
+**Customers**
+- Sign up / log in with email and password.
+- Browse restaurants and their menus (grouped by category).
+- Fill carts from several restaurants at once: each restaurant's cart
+  becomes its own order (one pickup per driver).
+- Pick the delivery location on a map; the readable address is looked
+  up automatically (OpenStreetMap Nominatim).
+- Follow each order live: status + the driver's position on a map.
+- Profile: change name, delivery location and password.
 
-## Making an account admin (once, in the Firebase console)
+**Drivers**
+- See the orders waiting for a driver and accept one (two drivers can't
+  take the same order).
+- Move the order through the statuses and share their GPS position
+  while delivering.
 
-Nobody can become admin from the app. To make an admin:
+**Admins**
+- Add / delete restaurants and their dishes, with photos from the
+  phone's gallery.
+- Load or reset the 4 sample restaurants.
+- Add / remove drivers.
 
-1. **Create the login** (skip if the account already exists):
-   Firebase console → **Authentication** → **Users** → **Add user**.
-2. **Mark it as admin:** Firebase console → **Firestore Database** →
-   **Start collection** `admins` (first time only; afterwards
-   **Add document** inside `admins`) → **Auto-ID** → two fields, both of
-   type *string*:
+Order status: `pending` → `accepted` → `picked_up` → `on_the_way` →
+`delivered`.
 
-   | Field   | Value                         |
-   |---------|-------------------------------|
-   | `email` | the account's email, in lower case |
-   | `name`  | the admin's name              |
+## Tech stack
 
-When this account logs in, the app opens the **Admin** screens.
+| Part | Used for |
+|------|----------|
+| Flutter (Dart) | The Android app |
+| Firebase Authentication | Email + password login |
+| Cloud Firestore | Database, live updates (`snapshots()` + `StreamBuilder`) |
+| Firestore security rules | Who can read / write what ([firestore.rules](firestore.rules)) |
+| `flutter_map` + OpenStreetMap | Maps (no Google Maps key needed) |
+| Nominatim (OpenStreetMap) | Turning a map pin into an address |
+| `geolocator` | The phone's GPS position |
+| `image_picker` | Choosing photos (admin) |
 
-## What the admin does in the app
+Everything runs on the **free Firebase plan** (no Cloud Functions, no
+Storage).
 
-- **Restaurants tab:** `+ Restaurant` to add one (with a photo from the
-  phone's gallery), 🗑️ to delete one, tap a restaurant to add/delete its
-  dishes (also with a photo). When the list is empty, a button loads the
-  4 sample restaurants from
-  [lib/data/restaurants.dart](lib/data/restaurants.dart); at the bottom
-  of the list, "Reset to the sample restaurants" replaces everything with
-  them. Changes appear on every customer's phone immediately.
+## Getting started
 
-  **Photos:** the samples use photo links from TheMealDB (free food
-  photos). Photos picked by the admin are shrunk (max 500 px) and saved
-  as base64 text inside the Firestore document, because Firebase Storage
-  needs the paid plan. Fine for a demo; a real app would use Storage.
-- **Drivers tab:** `+ Driver` (name, email, password) creates the
-  driver's login and gives them the driver interface. Removing a driver
-  takes away driver access; their login stays in Firebase Authentication
-  (the free Firebase plan doesn't let an app delete someone else's
-  account), delete it there if needed.
+### 1. Requirements
+- Flutter SDK (Dart `^3.13`) and Android Studio / the Android SDK.
+- An Android phone or emulator.
 
-> Passwords are only stored in Firebase Authentication, never in
-> Firestore: with test-mode rules anyone could read the database.
+### 2. Firebase project
+The repo is configured for the Firebase project `delivery-app-5423e`
+(`lib/firebase_options.dart`, `android/app/google-services.json`).
+These files only identify the project; they are not secret. The data is
+protected by the security rules.
 
-## Firestore data
+To use **your own** Firebase project instead:
+1. Create a project in the [Firebase console](https://console.firebase.google.com/).
+2. Enable **Authentication → Email/Password** and create a
+   **Firestore Database**.
+3. Run `flutterfire configure` in this folder: it regenerates
+   `firebase_options.dart` and `google-services.json`.
 
-| Collection    | One document is…                                         |
-|---------------|----------------------------------------------------------|
-| `users`       | a customer profile (name, email, saved delivery location: `deliveryAddress`, `deliveryLat`, `deliveryLng`), id = the user's uid |
-| `drivers`     | a driver (`email`, `name`), added by the admin           |
-| `admins`      | an admin (`email`, `name`), added in the Firebase console |
-| `restaurants` | a restaurant (name, image, tagline, rating, deliveryTime) and its `menu` (list of dishes: id, name, price, image, category) |
-| `orders`      | an order: customer, restaurant, items, total, address, status, driver + driver position |
+### 3. Security rules
+Publish [firestore.rules](firestore.rules): paste the file into
+Firebase console → **Firestore → Rules → Publish**, or run:
 
-On login the app checks `admins`, then `drivers`; anyone else is a
-customer.
+```
+firebase deploy --only firestore:rules
+```
 
-A customer can fill carts from several restaurants at once; each
-restaurant's cart becomes its own order (one pickup per driver).
-The delivery location is picked on a map, and the readable address is
-looked up with OpenStreetMap's Nominatim service.
-
-Order status goes: `pending` → `accepted` → `picked_up` → `on_the_way`
-→ `delivered`.
-
-**Firestore rules:** the database is in *test mode*, which stops working
-on **14 Nov 2026**. After that, update the date in Firestore → Rules.
-Test mode also means anyone with the app could technically edit any
-data, which is fine for a demo but not for a real launch.
-
-## Code organisation (`lib/`)
-
-| Folder / file | What's inside |
-|---------------|---------------|
-| `main.dart` | Starts Firebase; `AuthGate` shows login, customer, driver or admin screens |
-| `data/` | The 4 sample restaurants (loaded into Firestore by the admin) |
-| `models/` | Data classes: `Product`, `Restaurant`, `DeliveryOrder` |
-| `services/` | Login & profile (`auth_service`), orders, restaurants, drivers, cart, GPS, address lookup |
-| `screens/` | Login & sign-up, profile, `customer/`, `driver/` and `admin/` screens |
-| `widgets/` | The OpenStreetMap map, order status widgets, dialogs |
-
-## Running it
-
+### 4. Run the app
 ```
 flutter pub get
 flutter run
 ```
 
 Or, to install the last built version on a USB-connected phone,
-double-click `install_on_phone.bat`.
+double-click `install_on_phone.bat` (Windows).
+
+### 5. Create the first admin
+Nobody can become admin from the app. In the Firebase console:
+
+1. **Create the login** (skip if the account already exists):
+   **Authentication → Users → Add user**.
+2. **Mark it as admin:** **Firestore Database** → collection `admins` →
+   **Add document** → **Document ID = the email in lower case**
+   (not Auto-ID: the security rules need it) → two *string* fields:
+
+   | Field   | Value                              |
+   |---------|------------------------------------|
+   | `email` | the account's email, in lower case |
+   | `name`  | the admin's name                   |
+
+When this account logs in, the app opens the **Admin** screens. From
+there, the admin loads the sample restaurants and adds drivers.
+
+## Roles and security
+
+On login the app checks `admins`, then `drivers`; anyone else is a
+customer. The same roles are enforced on the server by
+[firestore.rules](firestore.rules):
+
+| Role | Can |
+|------|-----|
+| Customer | Read/edit only their own profile; create orders for themselves; read only their own orders |
+| Driver | Read waiting orders and their own deliveries; accept a waiting order; move their order one status forward; share their position |
+| Admin | Edit restaurants and dishes; add/remove drivers; read and delete any order |
+
+Admin and driver documents use the **lower-case email as their document
+ID**: that's how the rules recognise the role. The app does this
+automatically when an admin adds a driver.
+
+Passwords are only stored in Firebase Authentication, never in
+Firestore.
+
+## Firestore data
+
+| Collection | One document is… | Document ID |
+|------------|------------------|-------------|
+| `users` | a customer profile: `name`, `email`, delivery location (`deliveryAddress`, `deliveryLat`, `deliveryLng`) | the user's uid |
+| `drivers` | a driver: `email`, `name` (added by an admin) | the email, lower case |
+| `admins` | an admin: `email`, `name` (added in the console) | the email, lower case |
+| `restaurants` | a restaurant: `name`, `image`, `tagline`, `rating`, `deliveryTime` and its `menu` (list of dishes: `id`, `name`, `price`, `image`, `category`) | auto / sample id |
+| `orders` | an order: customer, restaurant, items, total, address + location, `status`, `createdAt`, driver + driver position | auto |
+
+**Photos:** the sample restaurants use photo links from TheMealDB.
+Photos chosen by the admin are shrunk (max 500 px) and saved as base64
+text inside the Firestore document, because Firebase Storage needs the
+paid plan.
+
+## Code organisation (`lib/`)
+
+| Folder / file | What's inside |
+|---------------|---------------|
+| `main.dart` | Starts Firebase; `AuthGate` shows the login, customer, driver or admin screens |
+| `firebase_options.dart` | Firebase project settings (generated by FlutterFire) |
+| `data/` | The 4 sample restaurants |
+| `models/` | Data classes: `Product`, `Restaurant`, `DeliveryOrder`, `OrderStatus` |
+| `services/` | Login & profile (`auth_service`), orders, restaurants, drivers, cart, GPS, address lookup, image picking |
+| `screens/` | Login, sign-up, profile, and the `customer/`, `driver/` and `admin/` screens |
+| `widgets/` | The OpenStreetMap map, order status widgets, dialogs, image display |
+
+## Known limitations
+
+- **Removing a driver** takes away driver access, but their login stays
+  in Firebase Authentication (the free plan doesn't let an app delete
+  someone else's account). Delete it in the console if needed.
+- **Adding a driver with an email that already has an account** makes
+  that existing account a driver and keeps its password. Only add
+  emails you trust.
+- Photos are stored in Firestore (base64) instead of Firebase Storage.
+- Android only (iOS / web are not configured).

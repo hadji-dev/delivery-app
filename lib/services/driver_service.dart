@@ -80,7 +80,9 @@ class DriverService {
       }
     }
 
-    await _drivers.add({'email': email, 'name': name});
+    // The document ID is the email: the Firestore security rules use it
+    // to check "is this user a driver?" (see firestore.rules).
+    await _drivers.doc(email).set({'email': email, 'name': name});
 
     return createdNewAccount
         ? 'Driver $name added. They can log in now.'
